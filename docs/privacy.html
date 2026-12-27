@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnTime – Adatkezelési tájékoztató / Privacy policy</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --ink:#1e1e1e; --mute:#5e6167; --line:#d9d9de; --accent:#4c0e5f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1e1e1e; --ink:#f2f2f2; --mute:#c6c6c6; --line:#44474d; --accent:#d9a6ea; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, sans-serif; }
+  main { max-width:42rem; margin:0 auto; padding:1.5rem 1.25rem 4rem; }
+  h1 { font-size:1.8rem; line-height:1.25; margin:1.5rem 0 .25rem; }
+  h2 { font-size:1.2rem; margin:2rem 0 .5rem; }
+  a { color:var(--accent); }
+  .meta { color:var(--mute); margin-top:0; }
+  li { margin:.4rem 0; }
+  section + section { border-top:1px solid var(--line); margin-top:3rem; padding-top:1rem; }
+  mark { background:#ffd800; color:#1e1e1e; padding:0 .2em; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#hu">Magyar</a> · <a href="#en" lang="en">English</a></nav>
+
+<!-- BEFORE PUBLISHING: replace the four <mark> placeholders (developer name and e-mail, in both languages). -->
+
+<section id="hu" lang="hu">
+<h1>OnTime – Adatkezelési tájékoztató</h1>
+<p class="meta">Hatályos: 2026. december 26. · Android-alkalmazás (io.github.vasste88.ontime, valamint a külön terjesztett OnTime+: io.github.vasste88.ontime.full)</p>
+
+<p><strong>Röviden:</strong> az OnTime fejlesztője semmilyen adatot nem kap rólad. Nincs regisztráció, reklám, sem elemző vagy követő szolgáltatás. A beállításaid a telefonodon maradnak, és a helyzeted is, kivéve, ha útvonalat tervezel. Az alkalmazás egyedül a BKK szerveréhez fordul, az indulásokért és az útvonalakért; a megadott címeket a telefonod címkeresője keresi meg.</p>
+
+<h2>Ki készítette?</h2>
+<p>Fejlesztő: <mark>[FEJLESZTŐ NEVE]</mark>, e-mail: <mark>[E-MAIL-CÍM]</mark>. Az OnTime nem hivatalos alkalmazás, nem áll kapcsolatban a BKK-val.</p>
+
+<h2>Mit tárol a telefonodon?</h2>
+<ul>
+  <li>a kiválasztott járataidat, megállóidat és gyalogidőidet;</li>
+  <li>a helyeid nevét, címét és koordinátáit (például az otthonodét), ha megadtál ilyet;</li>
+  <li>a beállításaidat, a widgetek járatait és a beállított emlékeztetőt;</li>
+  <li>a legutóbb letöltött indulásokat és zavarokat;</li>
+  <li>a saját BKK API-kulcsodat, ha megadtál egyet;</li>
+  <li>az utolsó ismert helyzetedet, ha bekapcsoltad a helymeghatározást.</li>
+</ul>
+<p>Ezek az alkalmazás saját tárhelyén vannak, és az Android felhőmentésébe sem kerülnek be.</p>
+
+<h2>Helyzet</h2>
+<p>A helymeghatározás alapból ki van kapcsolva, és csak akkor működik, ha te bekapcsolod és az Androidon is engedélyezed. Az alkalmazás arra használja, hogy a járatod legközelebbi megállóját mutassa, megbecsülje a gyaloglás idejét, és útvonalat tervezzen a helyeidhez.</p>
+<ul>
+  <li>A Google Playről letölthető OnTime csak akkor kéri le a helyzetedet, amikor az alkalmazást használod vagy megérinted a widgetet; a háttérben nem. (Android 8-on és 9-en a rendszer nem különbözteti meg a kettőt, ott a widgetek frissítésekor is lekérheti.)</li>
+  <li>A külön, APK-fájlként terjesztett OnTime+ a háttérben, az alkalmazás bezárt állapotában is lekérheti a helyzetedet, hogy a widgetek a legközelebbi megállót mutassák, de csak akkor, ha külön a „Mindig engedélyezés” lehetőséget választod.</li>
+  <li>A legközelebbi megállót és a gyaloglást a telefonod számítja ki, ehhez a koordinátáid nem hagyják el. Az alkalmazás csak akkor küldi el őket, ha útvonalat tervezel: ilyenkor a BKK megkapja, honnan indulsz és hová tartasz.</li>
+  <li>Csak a legutolsó helyzetet őrzi meg, előzményeket nem. Legfeljebb 30 percig használja; az új helyzet felülírja. Ha az alkalmazásban kikapcsolod a helymeghatározást, a mentett helyzet azonnal törlődik.</li>
+  <li>A helyzetet az Android helymeghatározása adja, amelyre a telefonod és a Google beállításai vonatkoznak.</li>
+</ul>
+
+<h2>Mit kap meg a BKK?</h2>
+<p>Az indulások és az útvonalak lekéréséhez az alkalmazás titkosított (HTTPS) kapcsolaton a BKK szerveréhez (futar.bkk.hu) fordul. A kérés ezeket tartalmazza:</p>
+<ul>
+  <li>a megjelenített megálló azonosítóját (beállított emlékeztetőnél annak a megállóját is);</li>
+  <li>a járataid azonosítóját, a zavarok lekéréséhez, illetve megálló hozzáadásakor;</li>
+  <li>annak a járműnek a menetazonosítóját, amelynek a közeledését mutatjuk;</li>
+  <li>útvonaltervezéskor a helyzeted és az úti célod koordinátáit, de a hely nevét és címét nem;</li>
+  <li>az API-kulcsot (a beépítettet vagy a sajátodat);</li>
+  <li>az internetes kapcsolattal járó műszaki adatokat: az IP-címedet, valamint a telefonod típusát és Android-verzióját.</li>
+</ul>
+<p>Ha a helymeghatározás be van kapcsolva, a lekért megálló az általad megadottak közül a hozzád legközelebbi, így a kérésből közvetve következtetni lehet arra, melyik megállód közelében vagy. Azt, hogy a BKK hogyan kezeli a hozzá érkező kéréseket, a BKK saját adatkezelési tájékoztatója írja le.</p>
+
+<h2>Egyéb engedélyek</h2>
+<ul>
+  <li><strong>Értesítések:</strong> az indulási emlékeztetőhöz és a járataid zavarairól szóló jelzésekhez.</li>
+  <li><strong>Futtatás indításkor:</strong> hogy a beállított emlékeztető a telefon újraindítása után is megmaradjon.</li>
+  <li><strong>Ébresztők és emlékeztetők:</strong> hogy az emlékeztető pontosan szóljon. Az OnTime+ ezt a telepítéskor automatikusan megkapja.</li>
+</ul>
+
+<h2>Google Play és külső oldalak</h2>
+<p>Ha az alkalmazást a Google Playről telepíted, a Google a saját szabályzata szerint kezel adatokat a telepítésről, és hibajelentéseket, összesített statisztikákat mutathat a fejlesztőnek. A zavarok „Részletek” gombja a BKK weboldalát nyitja meg a böngésződben.</p>
+
+<h2>Törlés és jogaid</h2>
+<p>Minden, az alkalmazás által tárolt adatot törölhetsz: távolítsd el az alkalmazást, vagy válaszd a telefon beállításaiban az OnTime adatainak törlését. A helymeghatározást az alkalmazás és a telefon beállításaiban is bármikor kikapcsolhatod.</p>
+<p>Mivel a fejlesztőhöz az alkalmazásból nem érkezik rólad adat, nincs mit kiadnia vagy törölnie. Ha e-mailt írsz, a címedet és az üzenetedet csak a válaszadáshoz használja. Panasszal a Nemzeti Adatvédelmi és Információszabadság Hatósághoz (<a href="https://naih.hu">naih.hu</a>) fordulhatsz.</p>
+
+<h2>Változások</h2>
+<p>Ha az alkalmazás adatkezelése változik, ez az oldal is frissül, új hatálybalépési dátummal.</p>
+</section>
+
+<section id="en" lang="en">
+<h1>OnTime – Privacy policy</h1>
+<p class="meta">Effective: 26 December 2026 · Android app (io.github.vasste88.ontime, and the separately distributed OnTime+: io.github.vasste88.ontime.full)</p>
+
+<p><strong>In short:</strong> the developer of OnTime receives no data about you. There is no sign-up, no advertising, and no analytics or tracking. Your settings stay on your phone, and so does your location, except when you plan a route. The app only contacts BKK's server, for departures and routes; addresses you enter are looked up by your phone's own address search.</p>
+
+<h2>Who makes it?</h2>
+<p>Developer: <mark>[DEVELOPER NAME]</mark>, e-mail: <mark>[E-MAIL ADDRESS]</mark>. OnTime is an unofficial app and is not affiliated with BKK.</p>
+
+<h2>What it stores on your phone</h2>
+<ul>
+  <li>the lines, stops and walk times you set;</li>
+  <li>the names, addresses and coordinates of your places (such as your home), if you added any;</li>
+  <li>your settings, which line each widget shows, and the reminder you set;</li>
+  <li>the departures and disruptions it last downloaded;</li>
+  <li>your own BKK API key, if you entered one;</li>
+  <li>your last known location, if you turned location on.</li>
+</ul>
+<p>These are kept in the app's own storage and are not included in Android's cloud backup.</p>
+
+<h2>Location</h2>
+<p>Location is off by default, and works only if you turn it on and also allow it in Android. The app uses it to show the nearest of a line's stops, to estimate your walk and to plan routes to your places.</p>
+<ul>
+  <li>OnTime from Google Play gets your location only while you use the app or when you tap a widget, not in the background. (Android 8 and 9 make no such distinction, so there it may also get it when the widgets refresh.)</li>
+  <li>OnTime+, distributed separately as an APK file, can also get your location in the background while the app is closed, so the widgets show the nearest stop, but only if you separately choose "Allow all the time".</li>
+  <li>The nearest stop and the walk are worked out on your phone, so your coordinates do not leave it for that. The app only sends them when you plan a route: BKK then receives where you start and where you are going.</li>
+  <li>It keeps only the latest location, no history. It uses it for at most 30 minutes; a new location overwrites it. If you turn location off in the app, the saved location is deleted right away.</li>
+  <li>The location itself comes from Android's location service, which is governed by your phone's and Google's settings.</li>
+</ul>
+
+<h2>What BKK receives</h2>
+<p>To get departures and routes, the app contacts BKK's server (futar.bkk.hu) over an encrypted (HTTPS) connection. A request contains:</p>
+<ul>
+  <li>the ID of the stop shown (and of a reminder's stop, if you set one);</li>
+  <li>the IDs of your lines, to look up disruptions, and when you add a stop;</li>
+  <li>the ID of the trip whose vehicle is shown on its way to your stop;</li>
+  <li>when you plan a route: the coordinates of your location and of your destination, but not the name or address of the place;</li>
+  <li>the API key (the built-in one or your own);</li>
+  <li>technical data that comes with any internet connection: your IP address, and your phone's model and Android version.</li>
+</ul>
+<p>With location on, the stop requested is the nearest of the ones you set, so a request can indirectly suggest which of your stops you are near. How BKK handles the requests it receives is described in BKK's own privacy policy.</p>
+
+<h2>Address search</h2>
+<p>When you search for the address of a place, the text you typed goes to the address search built into your phone, which is usually Google's. Its provider's privacy policy applies to that.</p>
+
+<h2>Other permissions</h2>
+<ul>
+  <li><strong>Notifications:</strong> for the leave reminder and for disruptions on your lines.</li>
+  <li><strong>Running at startup:</strong> so a reminder you set survives a restart of the phone.</li>
+  <li><strong>Alarms &amp; reminders:</strong> so the reminder rings exactly on time. OnTime+ gets this automatically when installed.</li>
+</ul>
+
+<h2>Google Play and other sites</h2>
+<p>If you install the app from Google Play, Google handles data about the installation under its own policy, and may show the developer crash reports and aggregate statistics. The "Details" button on a disruption opens BKK's website in your browser.</p>
+
+<h2>Deletion and your rights</h2>
+<p>You can delete everything the app stores: uninstall it, or clear OnTime's data in your phone's settings. You can turn location off at any time in the app or in your phone's settings.</p>
+<p>As the app sends the developer no data about you, there is nothing for the developer to hand over or erase. If you send an e-mail, your address and message are used only to reply. You can lodge a complaint with the Hungarian data protection authority, NAIH (<a href="https://naih.hu">naih.hu</a>).</p>
+
+<h2>Changes</h2>
+<p>If the way the app handles data changes, this page will be updated with a new effective date.</p>
+</section>
+</main>
+</body>
+</html>

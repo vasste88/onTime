@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (monochrome) layer of the app icon: the system tints it, so it is one color.
+     The foreground simplified: the ring, an outlined departure row, and a solid row with its
+     text cut out. Made with tools/make_mono.py; same 108x108 grid as ic_launcher_foreground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M40.58,41.18a13.32,13.32 0 1,0 26.64,0a13.32,13.32 0 1,0 -26.64,0ZM46.01,41.18a7.89,7.89 0 1,0 15.78,0a7.89,7.89 0 1,0 -15.78,0ZM47.78,41.18a6.12,6.12 0 1,0 12.24,0a6.12,6.12 0 1,0 -12.24,0ZM49.17,41.18a4.73,4.73 0 1,0 9.46,0a4.73,4.73 0 1,0 -9.46,0Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M36.70,58.50H68.30A2.2,2.2 0 0,1 70.50,60.70V66.30A2.2,2.2 0 0,1 68.30,68.50H36.70A2.2,2.2 0 0,1 34.50,66.30V60.70A2.2,2.2 0 0,1 36.70,58.50Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4" />
+    <path android:pathData="M39.40,62.60H54.10A0.9,0.9 0 0,1 55.00,63.50V63.50A0.9,0.9 0 0,1 54.10,64.40H39.40A0.9,0.9 0 0,1 38.50,63.50V63.50A0.9,0.9 0 0,1 39.40,62.60ZM60.90,62.60H65.60A0.9,0.9 0 0,1 66.50,63.50V63.50A0.9,0.9 0 0,1 65.60,64.40H60.90A0.9,0.9 0 0,1 60.00,63.50V63.50A0.9,0.9 0 0,1 60.90,62.60Z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M40.20,70.60H71.80A2.2,2.2 0 0,1 74.00,72.80V78.40A2.2,2.2 0 0,1 71.80,80.60H40.20A2.2,2.2 0 0,1 38.00,78.40V72.80A2.2,2.2 0 0,1 40.20,70.60ZM40.90,75.60a2.10,2.10 0 1,0 4.20,0a2.10,2.10 0 1,0 -4.20,0ZM48.80,73.50H61.20A0.8,0.8 0 0,1 62.00,74.30V74.30A0.8,0.8 0 0,1 61.20,75.10H48.80A0.8,0.8 0 0,1 48.00,74.30V74.30A0.8,0.8 0 0,1 48.80,73.50ZM48.70,76.30H56.30A0.7,0.7 0 0,1 57.00,77.00V77.00A0.7,0.7 0 0,1 56.30,77.70H48.70A0.7,0.7 0 0,1 48.00,77.00V77.00A0.7,0.7 0 0,1 48.70,76.30ZM65.90,74.50H69.60A0.9,0.9 0 0,1 70.50,75.40V75.80A0.9,0.9 0 0,1 69.60,76.70H65.90A0.9,0.9 0 0,1 65.00,75.80V75.40A0.9,0.9 0 0,1 65.90,74.50Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+</vector>

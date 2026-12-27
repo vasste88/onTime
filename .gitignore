@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+# IDE settings, except the spell-check dictionary
+.idea/*
+!.idea/dictionaries/
+*.iml
+captures/
+.kotlin/
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+.DS_Store
+__pycache__/

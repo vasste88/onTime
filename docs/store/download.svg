@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="84" viewBox="0 0 360 84" role="img" aria-label="Download OnTime+, APK for Android 8.0 or later">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C0E5F"/>
+      <stop offset="1" stop-color="#7A2496"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="358" height="82" rx="20" fill="url(#g)" stroke="#C455BA" stroke-opacity=".55" stroke-width="2"/>
+  <circle cx="46" cy="42" r="24" fill="#98C421"/>
+  <path d="M46 30v17M38.500 40.500 46 48l7.500-7.500M36.500 53.500h19" fill="none" stroke="#1E1E1E" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" fill="#fff">
+    <text x="86" y="40" font-size="25" font-weight="700">Download OnTime+</text>
+    <text x="86" y="62" font-size="14.500" fill="#EADCF0">APK for Android 8.0 or later</text>
+  </g>
+</svg>

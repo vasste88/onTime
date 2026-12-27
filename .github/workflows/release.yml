@@ -1,0 +1,78 @@
+# Creates a draft release from a version tag (e.g. v1.0) with the signed OnTime+ APK. The App Bundle for
+# Google Play is stored as an artifact of the run.
+#
+# Required secrets:
+#   BKK_API_KEY          the BKK FUTÁR key
+#   KEYSTORE_BASE64      the .jks file in Base64, with the key alias "ontime"
+#   KEYSTORE_PASSWORD    password of the .jks file
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # required to create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag and the secrets
+        env:
+          BKK_API_KEY: ${{ secrets.BKK_API_KEY }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but versionName in app/build.gradle.kts is $version"; exit 1
+          fi
+          for name in BKK_API_KEY KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+            # Without them the build would succeed with the debug key or without live data
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is missing"; exit 1; fi
+          done
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true # releases are built without a cache
+
+      - name: Run the tests
+        run: ./gradlew :app:testPlayDebugUnitTest
+
+      - name: Build the signed files
+        env:
+          BKK_API_KEY: ${{ secrets.BKK_API_KEY }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          trap 'rm -f local.properties keystore.properties "$RUNNER_TEMP/release.jks"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          printf 'bkk.apiKey=%s\n' "$BKK_API_KEY" > local.properties
+          # Backslashes have to be escaped in properties files
+          password=${KEYSTORE_PASSWORD//\\/\\\\}
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ontime\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$password" "$password" > keystore.properties
+          ./gradlew :app:assembleFullRelease :app:bundlePlayRelease
+          mkdir out
+          # The name has no version, so that the download link in the README stays valid
+          cp app/build/outputs/apk/full/release/app-full-release.apk out/OnTime-plus.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "out/OnTime-play-$GITHUB_REF_NAME.aab"
+
+      - name: Store the App Bundle for Google Play
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OnTime-play-${{ github.ref_name }}
+          path: out/*.aab
+          if-no-files-found: error
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/OnTime-plus.apk --draft --verify-tag --title "OnTime ${GITHUB_REF_NAME#v}" --generate-notes
