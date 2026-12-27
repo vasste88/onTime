@@ -182,6 +182,7 @@
     <string name="strip_leave_in">Indulj %d perc múlva</string>
     <string name="strip_sub">%1$s → %2$s · indul: %3$s</string>
     <string name="disclaimer">Nem hivatalos alkalmazás: az OnTime-ot nem a BKK készítette, és nem áll kapcsolatban a BKK-val. Az indulási adatok a BKK-tól származnak, a tényleges indulások ettől eltérhetnek.</string>
+    <string name="data_source">Adatforrás: BKK Zrt., CC BY 4.0. A járatok listája a BKK menetrendi adataiból készült, átalakítva.</string>
     <string name="tips_title">Widget-tippek</string>
     <string name="tip_add">Hozzáadás: nyomd hosszan a kezdőképernyőt → Widgetek → OnTime, és válassz megállót.</string>
     <string name="tip_tap">Koppints egy widgetre az azonnali frissítéshez.</string>

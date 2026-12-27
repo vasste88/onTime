@@ -135,4 +135,8 @@ Copyright (C) 2026 Tamas Vass
 
 OnTime is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It comes without any warranty. See [LICENSE](LICENSE) for the full text.
 
-The license covers the app, not the data provided by BKK (departures, alerts and the line list in `lines.json`), which is subject to its own terms: see https://opendata.bkk.hu.
+The license covers the app, not the data provided by BKK (departures, routes, alerts and the line list):
+
+**Data source: BKK Zrt., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**
+
+The line list in `lines.json` is adapted from BKK's GTFS feed. See https://opendata.bkk.hu for the original data.

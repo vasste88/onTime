@@ -41,9 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.ontime.BuildConfig
 import app.ontime.R
@@ -210,9 +215,30 @@ fun SettingsScreen(onBack: () -> Unit) {
                     stringResource(R.string.disclaimer), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp),
                 )
+                DataSource()
             }
         }
     }
+}
+
+/** The credit required by the license of BKK's data, with a link to the license. */
+@Composable
+private fun DataSource() {
+    val text = stringResource(R.string.data_source)
+    val license = "CC BY 4.0"
+    val start = text.indexOf(license)
+    val style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+    Text(
+        buildAnnotatedString {
+            append(text)
+            addLink(
+                LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/", TextLinkStyles(style)),
+                start, start + license.length,
+            )
+        },
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp),
+    )
 }
 
 /** Setting for the lead time of reminders. */

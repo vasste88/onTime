@@ -182,6 +182,7 @@
     <string name="strip_leave_in">Leave in %d min</string>
     <string name="strip_sub">%1$s → %2$s · departs: %3$s</string>
     <string name="disclaimer">Unofficial app: OnTime is not made by, or affiliated with, BKK. Departure data comes from BKK; actual departures may differ.</string>
+    <string name="data_source">Data source: BKK Zrt., CC BY 4.0. The list of lines is adapted from BKK\'s timetable data.</string>
     <string name="tips_title">Widget tips</string>
     <string name="tip_add">Add one: long-press the home screen → Widgets → OnTime, and choose a stop.</string>
     <string name="tip_tap">Tap a widget to sync it at once.</string>
