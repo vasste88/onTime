@@ -27,8 +27,8 @@ android {
         applicationId = "io.github.vasste88.ontime" // the code keeps the package app.ontime
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.1"
         buildConfigField("String", "BKK_KEY", "\"$bkkKey\"")
         // Address of an updated line list (assets/lines.json); empty disables the check
         buildConfigField("String", "LINES_URL", "\"${providers.gradleProperty("ontime.linesUrl").getOrElse("").trim()}\"")
