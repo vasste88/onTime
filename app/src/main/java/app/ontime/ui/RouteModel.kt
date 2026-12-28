@@ -30,6 +30,9 @@ sealed interface Plan {
 class RouteModel(private val app: Application) : AndroidViewModel(app) {
     var plan by mutableStateOf<Plan>(Plan.Loading)
         private set
+    /** Whether new routes are being planned while [plan] still shows the old ones. */
+    var refreshing by mutableStateOf(false)
+        private set
     /** What [plan] was made for: the place and the API key. */
     private var asked: Pair<Place, String>? = null
     private var doneAt = 0L
@@ -42,9 +45,11 @@ class RouteModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun planAgain(to: Place, key: String) {
+        val keep = plan is Plan.Ready && asked?.first == to
         asked = to to key
         job?.cancel()
-        plan = Plan.Loading
+        if (!keep) plan = Plan.Loading
+        refreshing = keep
         job = viewModelScope.launch {
             plan = try {
                 val from = Where.recent(app)
@@ -56,6 +61,7 @@ class RouteModel(private val app: Application) : AndroidViewModel(app) {
                 Plan.Failed(errorText(app, e))
             }
             doneAt = System.currentTimeMillis()
+            refreshing = false
         }
     }
 }

@@ -44,6 +44,17 @@ data class Journey(val steps: List<Step>) {
     } + Point(arrive, null, steps.last(), null)
 }
 
+/** Creates the reminder to leave for the first ride; null without a ride that can be followed. */
+fun leaveFor(j: Journey, leadS: Long): Leave? {
+    val s = j.rides.firstOrNull() ?: return null
+    val line = s.line ?: return null
+    if (s.trip.isEmpty() || s.fromId.isEmpty()) return null
+    return Leave(line.kind, line.sn, s.head, s.from, s.trip, s.start, s.start - j.leave, leadS, s.fromId, route = true)
+}
+
+/** Whether the reminder [l] is for this journey. */
+fun Journey.remindedBy(l: Leave?) = l != null && l.trip.isNotEmpty() && rides.firstOrNull()?.trip == l.trip
+
 /**
  * A point of a journey where a step begins or the journey ends.
  *

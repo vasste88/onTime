@@ -28,6 +28,8 @@ data class Leave(
     val leadS: Long = 0,
     /** Id of the boarding stop. */
     val stopId: String = "",
+    /** Whether the walk is part of a planned route; it then does not follow the walk to the stop set on a card. */
+    val route: Boolean = false,
 ) {
     val line get() = LineId(type, sn)
     /** Nominal time of the reminder. */
@@ -60,5 +62,5 @@ fun followed(l: Leave, at: StopDepartures, walk: Walk?): Leave? {
     if (l.trip.isEmpty()) return l
     if (l.trip in at.canceled) return null
     val dep = at.deps.firstOrNull { it.tripId == l.trip } ?: return l
-    return l.copy(t = dep.t, walkS = if (walk == null) l.walkS else if (walk.atStop) 0 else maxOf(0, walk.s ?: 0))
+    return l.copy(t = dep.t, walkS = if (walk == null || l.route) l.walkS else if (walk.atStop) 0 else maxOf(0, walk.s ?: 0))
 }

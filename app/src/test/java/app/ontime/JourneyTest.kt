@@ -4,16 +4,23 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.ontime.bkk.Futar
 import app.ontime.rules.Journey
 import app.ontime.rules.Kind
 import app.ontime.rules.LineId
 import app.ontime.rules.Place
+import app.ontime.rules.RawDep
 import app.ontime.rules.Step
+import app.ontime.rules.StopDepartures
+import app.ontime.rules.Walk
+import app.ontime.rules.followed
 import app.ontime.rules.inOrder
 import app.ontime.rules.journeyOf
+import app.ontime.rules.leaveFor
 import app.ontime.rules.newId
+import app.ontime.rules.remindedBy
 import app.ontime.rules.with
 import app.ontime.rules.withHome
 
@@ -68,6 +75,19 @@ class JourneyTest {
         assertEquals("p3", listOf(home, work, work.copy(id = "p2")).newId())
         val moved = home.copy(address = "C utca 3.")
         assertEquals(listOf(moved, work), emptyList<Place>().with(home).with(work).with(moved))
+    }
+
+    @Test fun `the reminder of a route is for its first ride and keeps the walk of the route`() {
+        val ride = Step(TRAM_4, NOW + 1200, NOW + 1500, head = "Újbuda", from = "Blaha Lujza tér", trip = "t", fromId = "A")
+        val j = Journey(listOf(Step(null, NOW + 900, NOW + 1100), ride))
+        val l = leaveFor(j, 60)!!
+        assertEquals(300L, l.walkS)
+        assertEquals(NOW + 900 - 60, l.ringAt)
+        assertTrue(j.remindedBy(l))
+        // The stop may also be on a card with another walk
+        val late = StopDepartures(listOf(RawDep(TRAM_4, "", NOW + 1260, true, 60, tripId = "t")), null, null)
+        assertEquals(NOW + 960 - 60, followed(l, late, Walk(60))?.ringAt)
+        assertNull(leaveFor(Journey(listOf(Step(null, NOW, NOW + 600))), 0)) // only a walk
     }
 
     @Test fun `home comes first, also without an address`() {

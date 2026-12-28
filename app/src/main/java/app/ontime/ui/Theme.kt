@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.ontime.rules.Fresh
 import app.ontime.rules.LineId
 import app.ontime.text.lineColors
 import app.ontime.text.lineEdge
@@ -29,8 +30,10 @@ val Ink = Color(0xFF1E1E1E)
 val BkkPurple = Color(0xFF4C0E5F)
 val BkkPurpleLight = Color(0xFFC455BA)
 val BkkDarkGray = Color(0xFF5E6167)
-/** Dark mode background, a darker shade of BKK dark gray. */
-val BkkDeepGray = Color(0xFF303236)
+/** Backgrounds and dark cards: grays with a hint of purple. */
+private val LightPage = Color(0xFFF5F1F7)
+private val DarkPage = Color(0xFF1B191D)
+private val DarkCard = Color(0xFF29262C)
 
 /** Color for a good state, with a lighter variant for dark mode. */
 @Composable
@@ -40,20 +43,27 @@ fun okGreen() = if (isSystemInDarkTheme()) Color(0xFF98C421) else Color(0xFF0087
 @Composable
 fun warnYellow() = if (isSystemInDarkTheme()) TramYellow else Color(0xFFF8AB10)
 
+/** Color of the dot that shows the age of the departure times. */
+@Composable
+fun freshColor(f: Fresh) = when (f) {
+    Fresh.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+    Fresh.GOOD -> okGreen()
+    Fresh.AGING -> warnYellow()
+    Fresh.OLD -> TroliRed
+}
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    // Gray tones for backgrounds and cards
     val scheme = if (isSystemInDarkTheme())
         darkColorScheme(
             primary = BkkPurpleLight, onPrimary = Color.White, secondary = TroliRed, error = TroliRed,
-            background = BkkDeepGray, surface = BkkDeepGray, onBackground = Color.White, onSurface = Color.White,
-            surfaceContainerHighest = Ink, onSurfaceVariant = Color(0xFFC6C6C6), outline = Color(0xFFA4A4A4),
+            background = DarkPage, surface = DarkPage, onBackground = Color.White, onSurface = Color.White,
+            surfaceContainerHighest = DarkCard, onSurfaceVariant = Color(0xFFC6C6C6), outline = Color(0xFFA4A4A4),
         )
     else
         lightColorScheme(
             primary = BkkPurple, onPrimary = Color.White, secondary = TroliRed, error = TroliRed,
-            background = Color(0xFFE6E6E6), surface = Color(0xFFE6E6E6), onBackground = Ink, onSurface = Ink,
+            background = LightPage, surface = LightPage, onBackground = Ink, onSurface = Ink,
             surfaceContainerHighest = Color.White, onSurfaceVariant = BkkDarkGray, outline = Color(0xFFC6C6C6),
         )
     MaterialTheme(colorScheme = scheme, content = content)

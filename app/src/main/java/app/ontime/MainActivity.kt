@@ -22,6 +22,7 @@ import app.ontime.ui.DialogModel
 import app.ontime.ui.MainModel
 import app.ontime.ui.MainScreen
 import app.ontime.ui.Onboarding
+import app.ontime.ui.remind
 import app.ontime.ui.stored
 
 class MainActivity : ComponentActivity() {
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
     private fun remindFrom(i: Intent?) {
         val l = reminders.read(i?.getStringExtra(EXTRA_LEAVE)) ?: return
         i?.removeExtra(EXTRA_LEAVE) // Prevents repetition after a rotation
-        model.remind(l)
+        remind(this, l)
         if (!canNotify(this) && Build.VERSION.SDK_INT >= 33) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }

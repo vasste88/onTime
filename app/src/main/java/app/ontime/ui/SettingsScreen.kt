@@ -201,6 +201,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             stringResource(R.string.tip_tap),
                             stringResource(R.string.tip_long),
                             stringResource(R.string.tip_remind),
+                            stringResource(R.string.tip_choose),
                             stringResource(R.string.tip_shortcuts),
                         ).forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
                         // Returns to the main screen, which shows the guide

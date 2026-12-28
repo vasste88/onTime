@@ -243,23 +243,3 @@ fun PlaceConfigScreen(current: String, onPick: (String) -> Unit) {
         }
     }
 }
-
-/** Buttons of all places on the main screen, and one to add a place. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun PlaceButtons(onOpen: (String) -> Unit) {
-    val ctx = LocalContext.current
-    val places = stored { it.choices.places }
-    FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        places.withHome().forEach { (id, p) ->
-            OutlinedButton(onClick = { onOpen(id) }) {
-                Icon(painterResource(placeIcon(p)), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(placeName(ctx, p), modifier = Modifier.padding(start = 8.dp))
-            }
-        }
-        TextButton(onClick = { onOpen(places.newId()) }) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.place_add), modifier = Modifier.padding(start = 8.dp))
-        }
-    }
-}
