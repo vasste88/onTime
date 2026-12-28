@@ -222,7 +222,6 @@
     <string name="w_no_live">Még nincs élő adat. Koppints az újrapróbáláshoz.</string>
     <string name="w_too_late">A következő indulásokat gyalog már nem éred el</string>
     <string name="w_no_deps">Nincs indulás a következő 2 órában</string>
-    <string name="w_leave">indulj</string>
     <string name="w_sample_key">Mintaidők · adj meg API-kulcsot a Beállításokban</string>
     <string name="then">aztán %s</string>
     <string name="then_at">%s-kor</string>

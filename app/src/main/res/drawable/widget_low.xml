@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background of the one-row widget. Images keep their color and corners on all launchers and versions. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="315" android:startColor="#3B0A4B" android:endColor="#7D2A99" />
+    <corners android:radius="24dp" />
+</shape>

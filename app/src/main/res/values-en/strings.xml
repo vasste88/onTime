@@ -222,7 +222,6 @@
     <string name="w_no_live">No live data yet. Tap to try again.</string>
     <string name="w_too_late">Too late to walk to the next departures</string>
     <string name="w_no_deps">No departures in the next 2 hours</string>
-    <string name="w_leave">leave</string>
     <string name="w_sample_key">Sample times · add an API key in Settings</string>
     <string name="then">then %s</string>
     <string name="then_at">at %s</string>

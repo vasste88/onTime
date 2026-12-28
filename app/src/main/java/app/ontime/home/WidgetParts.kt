@@ -6,6 +6,8 @@ package app.ontime.home
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,6 +20,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -46,18 +49,15 @@ import app.ontime.rules.Catch
 import app.ontime.rules.LineId
 import app.ontime.rules.leaveFor
 import app.ontime.rules.toText
-import app.ontime.text.approachText
 import app.ontime.text.countdown
+import app.ontime.text.hm
 import app.ontime.text.lineLabel
+import app.ontime.text.minsTo
 import app.ontime.text.stripColor
-import app.ontime.text.walkText
 
 // Parts of the line widget
 
-// Colors with light and dark variants (values, values-night). The large widget has a frame with an inner panel for
-// the departures; the one-row widget consists of the frame only.
-internal val Panel = ColorProvider(R.color.w_panel)
-internal val Inner = ColorProvider(R.color.w_inner)
+// Colors with light and dark variants (values, values-night), for the part of the large widget below the panel
 internal val WInk = ColorProvider(R.color.w_ink)
 internal val Mute = ColorProvider(R.color.w_mute)
 internal val Live = ColorProvider(R.color.w_live)
@@ -65,35 +65,68 @@ internal val Late = ColorProvider(R.color.w_late)
 // A darker yellow is used on light backgrounds for contrast
 internal val Aging = ColorProvider(R.color.w_aging)
 
+// Colors on the purple panel, the same in both modes
+internal val PanelInk = ColorProvider(Color.White)
+internal val PanelSoft = ColorProvider(Color(0xFFE9D3F1))
+internal val PanelMute = ColorProvider(Color(0xFFC6C6C6))
+internal val PanelLive = ColorProvider(Color(0xFF98C421))
+internal val PanelLate = ColorProvider(Color(0xFFFFA399))
+internal val PanelAging = ColorProvider(Color(0xFFFFD800))
+private val BellInk = ColorProvider(Color(0xFF1E1E1E))
+
 /** A single line of text. */
 @Composable
 internal fun OneLine(text: String, color: ColorProvider, size: TextUnit, weight: FontWeight = FontWeight.Normal, modifier: GlanceModifier = GlanceModifier) =
     Text(text, maxLines = 1, modifier = modifier, style = TextStyle(color = color, fontSize = size, fontWeight = weight))
 
-/** Status dot, countdown and leave time, e.g. "● 12 perc (🚶 4 perc)". Green is live, red is delayed. */
-@Composable
-internal fun Countdown(s: WidgetState, d: Catch) {
+/** When to leave for [d], e.g. "Indulj" and "3 perc múlva"; without a walk, when it departs. The label may be empty. */
+internal fun leaveText(s: WidgetState, d: Catch): Pair<String, String> {
     val c = s.c
-    val color = when {
-        s.stale != null || !d.dep.live -> WInk
-        d.dep.delay > 60 -> Late
-        else -> Live
+    val at = d.leaveAt ?: d.dep.t
+    val m = minsTo(at, s.now).toInt()
+    if (m == 0 && d.leaveAt != null) return "" to c.getString(R.string.strip_leave_now)
+    val value = when {
+        s.narrow || m == 0 -> countdown(c, at, s.now)
+        m < 60 -> c.getString(R.string.head_in, m)
+        else -> c.getString(R.string.head_at, hm(at))
     }
-    Text("● ", style = TextStyle(color = s.dot, fontSize = 12.sp))
-    Text(countdown(c, d.dep.t, s.now), style = TextStyle(color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-    val leaveAt = d.leaveAt ?: return
-    val small = TextStyle(color = WInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-    Text(" (", style = small)
-    Image(
-        provider = ImageProvider(R.drawable.ic_walk), contentDescription = c.getString(R.string.w_leave),
-        colorFilter = ColorFilter.tint(WInk), modifier = GlanceModifier.size(14.dp),
-    )
-    Text("${countdown(c, leaveAt, s.now)})", style = small)
+    return c.getString(if (d.leaveAt != null) R.string.head_leave else R.string.head_departs) to value
 }
 
-/** Reminder bell, filled if set. Opens the app if a permission has to be requested first. */
+/** Destination and time of a departure on the panel, e.g. "→ Újbuda-központ M · 17:43". Green is live, red is delayed. */
 @Composable
-internal fun Bell(s: WidgetState, d: Catch) {
+internal fun PanelDeparture(s: WidgetState, d: Catch, size: TextUnit, modifier: GlanceModifier = GlanceModifier) =
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        val color = when {
+            s.stale != null || !d.dep.live -> PanelInk
+            d.dep.delay > 60 -> PanelLate
+            else -> PanelLive
+        }
+        OneLine("→ ${d.dep.head}", PanelInk, size, modifier = GlanceModifier.defaultWeight())
+        OneLine("  ${hm(d.dep.t)}", color, size, FontWeight.Bold)
+    }
+
+/** A later departure as a tag, [withHead] if it goes somewhere else or leaves from another stop. */
+@Composable
+internal fun Tag(s: WidgetState, d: Catch, withHead: Boolean) =
+    Row(
+        GlanceModifier.height((24 * s.font).dp).background(ImageProvider(R.drawable.widget_tag)).padding(horizontal = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (s.fav.lines.size > 1) {
+            Badge(s, d.dep.line, 0.5f)
+            Spacer(GlanceModifier.width(6.dp))
+        }
+        OneLine(countdown(s.c, d.dep.t, s.now), WInk, 13.sp, FontWeight.Bold)
+        if (withHead) {
+            val stop = d.from?.name?.takeIf { it != s.next?.from?.name }
+            OneLine(listOfNotNull("  → ${d.dep.head}", stop).joinToString(" · "), Mute, 12.sp)
+        }
+    }
+
+/** Reminder button on the panel, filled if set. Opens the app if a permission has to be requested first. */
+@Composable
+internal fun Bell(s: WidgetState, d: Catch, size: Dp) {
     val c = s.c
     val on = s.view.reminded(d)
     val leave = leaveFor(s.fav, d, c.reminders.leadS).toText()
@@ -105,12 +138,15 @@ internal fun Bell(s: WidgetState, d: Catch) {
             .setData("ontime://remind/${s.fav.id}/${d.dep.trip}/${d.dep.t}".toUri())
             .putExtra(EXTRA_LEAVE, leave),
     )
-    Box(GlanceModifier.size(30.dp).clickable(tap), contentAlignment = Alignment.Center) {
+    Box(
+        GlanceModifier.size(size).background(ImageProvider(if (on) R.drawable.widget_bell_on else R.drawable.widget_bell_off)).clickable(tap),
+        contentAlignment = Alignment.Center,
+    ) {
         Image(
             provider = ImageProvider(if (on) R.drawable.ic_bell else R.drawable.ic_bell_outline),
             contentDescription = c.getString(if (on) R.string.remind_on else R.string.remind_off),
-            colorFilter = ColorFilter.tint(if (on) WInk else Mute),
-            modifier = GlanceModifier.size(18.dp),
+            colorFilter = ColorFilter.tint(if (on) BellInk else PanelInk),
+            modifier = GlanceModifier.size(size * 0.5f),
         )
     }
 }
@@ -126,32 +162,24 @@ internal fun Badge(s: WidgetState, line: LineId, scale: Float) {
     )
 }
 
-/** Route strip around the boarding stop, with the later departures ([then]) and the approaching vehicle beside it. */
+/** Route strip around the boarding stop, with the approaching vehicle. */
 @Composable
-internal fun Strip(s: WidgetState, d: Catch, a: Around, then: String?, modifier: GlanceModifier) {
-    // With several stops the walk is shown here, otherwise in the header
-    val walk = if (s.view.several) walkText(s.c, d.from) else null
+internal fun Strip(s: WidgetState, d: Catch, a: Around, modifier: GlanceModifier) {
     val n = a.names.size
-    Row(modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
-            a.names.indices.chunked(if (n > 10) n / 2 else n).forEach { part ->
-                Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    part.forEach { i ->
-                        val here = i == a.here
-                        Row(GlanceModifier.defaultWeight().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Rail(s, d.dep.line, a, i)
-                            OneLine(
-                                listOfNotNull(a.names[i], walk.takeIf { here }).joinToString(" · "), if (here) WInk else Mute, if (here) 14.sp else 12.sp,
-                                if (here) FontWeight.Bold else FontWeight.Normal, GlanceModifier.defaultWeight().padding(start = 6.dp),
-                            )
-                        }
+    Column(modifier.fillMaxWidth()) {
+        a.names.indices.chunked(if (n > 10) n / 2 else n).forEach { part ->
+            Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                part.forEach { i ->
+                    val here = i == a.here
+                    Row(GlanceModifier.defaultWeight().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Rail(s, d.dep.line, a, i)
+                        OneLine(
+                            a.names[i], if (here) WInk else Mute, if (here) 14.sp else 12.sp,
+                            if (here) FontWeight.Bold else FontWeight.Normal, GlanceModifier.defaultWeight().padding(start = 6.dp),
+                        )
                     }
                 }
             }
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            if (then != null) OneLine(then, Mute, 12.sp)
-            s.approach?.let { OneLine(approachText(s.c, it), WInk, 12.sp, FontWeight.Medium) }
         }
     }
 }
@@ -180,7 +208,9 @@ private fun Rail(s: WidgetState, id: LineId, a: Around, i: Int) {
 }
 
 @Composable
-private fun Dot(s: WidgetState, color: Long, here: Boolean) = Image(ImageProvider(dotBitmap(s.c, color, here)), null, GlanceModifier.size(16.dp))
+private fun Dot(s: WidgetState, color: Long, here: Boolean) =
+    if (here) Image(ImageProvider(boardingBitmap(s.c)), null, GlanceModifier.size(20.dp))
+    else Image(ImageProvider(dotBitmap(s.c, color)), null, GlanceModifier.size(16.dp))
 
 @Composable
 private fun VehicleImage(s: WidgetState, line: LineId, part: VehiclePart, at: Alignment.Vertical) =
