@@ -58,9 +58,9 @@ import app.ontime.data.store
 import app.ontime.rules.Board
 import app.ontime.rules.Fresh
 import app.ontime.rules.cardView
+import app.ontime.rules.chosenAfterReminder
 import app.ontime.rules.freshness
-import app.ontime.rules.nextLeave
-import app.ontime.rules.nextOf
+import app.ontime.rules.panelLeave
 import app.ontime.text.hm
 
 /** The user's cards with their departures, the buttons of the places and the next time to leave. */
@@ -95,7 +95,7 @@ fun MainScreen(model: MainModel, dialogs: DialogModel) {
     val reorder = rememberReorderableLazyListState(listState) { from, to -> model.drag(from.key, to.key) }
 
     val headCard = stored { it.choices.headCard }
-    val chosen = nextOf(headCard, favs, boards, now, reminder)
+    val next = panelLeave(favs, boards, now, headCard, reminder)
     val scope = rememberCoroutineScope()
     /** Shows a card in the header, or if it already is, the one to leave for first. */
     fun choose(id: String) {
@@ -107,7 +107,7 @@ fun MainScreen(model: MainModel, dialogs: DialogModel) {
         item {
             Column {
                 MainHeader(
-                    chosen ?: nextLeave(favs, boards, now, reminder), chosen != null, now, status, reminder, remind,
+                    next, chosen = next != null && next.fav.id == headCard, now, status, reminder, remind,
                     onOpen = { model.focus = it.fav.id },
                     onAuto = { ctx.store.choices.headCard = null },
                     onSettings = { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) },
@@ -131,8 +131,7 @@ fun MainScreen(model: MainModel, dialogs: DialogModel) {
                         onEdit = { editing = if (editing == f.id) null else f.id },
                         dialogs = dialogs,
                         onRemind = { l, on ->
-                            // The header shows the departure with the new reminder instead of another chosen card
-                            if (on && headCard != f.id) ctx.store.choices.headCard = null
+                            ctx.store.choices.headCard = chosenAfterReminder(headCard, f.id, on)
                             remind(l, on)
                         },
                         onChoose = { choose(f.id) },

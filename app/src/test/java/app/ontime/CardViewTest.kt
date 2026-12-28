@@ -22,8 +22,7 @@ import app.ontime.rules.board
 import app.ontime.rules.cardView
 import app.ontime.rules.freshness
 import app.ontime.rules.leaveFor
-import app.ontime.rules.nextLeave
-import app.ontime.rules.nextOf
+import app.ontime.rules.panelLeave
 import app.ontime.rules.wording
 
 class CardViewTest {
@@ -74,21 +73,22 @@ class CardViewTest {
 
     @Test fun `the strip picks the soonest leave time, not the soonest departure`() {
         val b = card(STOP_B, SIX)
-        val next = nextLeave(listOf(FAV, b), mapOf("A" to board(6, walkMin = 1), "B" to board(9, walkMin = 8)), NOW)
+        val next = panelLeave(listOf(FAV, b), mapOf("A" to board(6, walkMin = 1), "B" to board(9, walkMin = 8)), NOW)
         assertEquals(b, next?.fav)
-        assertNull(nextLeave(listOf(FAV), mapOf("A" to board(6)), NOW)) // no walk time
-        assertNull(nextLeave(listOf(FAV), mapOf("A" to board(70, walkMin = 1)), NOW)) // over an hour away
+        assertNull(panelLeave(listOf(FAV), mapOf("A" to board(6)), NOW)) // no walk time
+        assertNull(panelLeave(listOf(FAV), mapOf("A" to board(70, walkMin = 1)), NOW)) // over an hour away
     }
 
     @Test fun `a chosen card shows its next departure, also without a walk or far ahead`() {
         val b = card(STOP_B, SIX)
         val boards = mapOf("A" to board(6, 9, walkMin = 1), "B" to board(70))
-        assertEquals(NOW + 5 * 60, nextOf("A", listOf(FAV, b), boards, NOW)?.leaveAt)
-        val far = nextOf(b.id, listOf(FAV, b), mapOf(b.id to board(70)), NOW)!!
+        assertEquals(NOW + 5 * 60, panelLeave(listOf(FAV, b), boards, NOW, "A")?.leaveAt)
+        val far = panelLeave(listOf(FAV, b), mapOf(b.id to board(70)), NOW, b.id)!!
         assertEquals(NOW + 70 * 60, far.leaveAt)
         assertFalse(far.walkKnown)
-        assertNull(nextOf("gone", listOf(FAV, b), boards, NOW))
-        assertNull(nextOf(null, listOf(FAV, b), boards, NOW))
+        // A card that was removed or has no departures leaves the panel to the others
+        assertEquals(FAV, panelLeave(listOf(FAV, b), boards, NOW, "gone")?.fav)
+        assertEquals(FAV, panelLeave(listOf(FAV, b), boards - "B", NOW, b.id)?.fav)
     }
 
     @Test fun `the departure with the reminder comes first`() {
@@ -96,10 +96,10 @@ class CardViewTest {
         val later = dep(20).copy(trip = "later", stop = "A")
         val boards = mapOf("A" to board(6, walkMin = 1).let { it.copy(deps = it.deps + later) }, "B" to board(9, walkMin = 8))
         val reminder = leaveFor(FAV, Catch(later, null), 0)
-        assertEquals(b, nextLeave(listOf(FAV, b), boards, NOW)?.fav)
-        assertEquals("later", nextLeave(listOf(FAV, b), boards, NOW, reminder)?.catch?.dep?.trip)
-        assertEquals("later", nextOf("A", listOf(FAV, b), boards, NOW, reminder)?.catch?.dep?.trip)
-        assertEquals(b, nextOf(b.id, listOf(FAV, b), boards, NOW, reminder)?.fav)
+        assertEquals(b, panelLeave(listOf(FAV, b), boards, NOW)?.fav)
+        assertEquals("later", panelLeave(listOf(FAV, b), boards, NOW, reminder = reminder)?.catch?.dep?.trip)
+        assertEquals("later", panelLeave(listOf(FAV, b), boards, NOW, "A", reminder)?.catch?.dep?.trip)
+        assertEquals(b, panelLeave(listOf(FAV, b), boards, NOW, b.id, reminder)?.fav)
     }
 
     @Test fun `a line matches by route id even with a new number`() {

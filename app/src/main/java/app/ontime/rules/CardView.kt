@@ -145,25 +145,3 @@ fun leaveFor(f: Favorite, d: Catch, leadS: Long) = Leave(
     d.dep.type, d.dep.sn, d.dep.head,
     d.from?.name ?: f.stops.firstOrNull()?.name.orEmpty(), d.dep.trip, d.dep.t, d.walkS ?: 0, leadS, stopId = d.dep.stop,
 )
-
-/** A departure to leave for. If the walk is unknown, [leaveAt] is the time of the departure itself. */
-data class NextLeave(val fav: Favorite, val catch: Catch, val leaveAt: Long) {
-    val walkKnown get() = catch.leaveAt != null
-}
-
-/** The departures of a card that can still be reached, without sample times. */
-private fun departures(f: Favorite, boards: Map<String, Board>, now: Long): List<NextLeave> =
-    boards[f.id]?.takeIf { !it.sample }?.let { catchable(it, now) }.orEmpty().map { NextLeave(f, it, it.leaveAt ?: it.dep.t) }
-
-/** The departure of the card [id] with the [reminder], otherwise its next one; null if there is none. */
-fun nextOf(id: String?, favs: List<Favorite>, boards: Map<String, Board>, now: Long, reminder: Leave? = null): NextLeave? {
-    val all = departures(favs.firstOrNull { it.id == id } ?: return null, boards, now)
-    return all.firstOrNull { it.catch.dep.remindedBy(reminder) } ?: all.firstOrNull()
-}
-
-/** The departure with the [reminder], otherwise the one with the earliest leave time among all cards within the next hour. */
-fun nextLeave(favs: List<Favorite>, boards: Map<String, Board>, now: Long, reminder: Leave? = null): NextLeave? {
-    val all = favs.flatMap { departures(it, boards, now) }
-    return all.firstOrNull { it.catch.dep.remindedBy(reminder) }
-        ?: all.filter { it.walkKnown && it.leaveAt - now < 60 * 60 }.minByOrNull { it.leaveAt }
-}

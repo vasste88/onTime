@@ -46,8 +46,11 @@ import app.ontime.home.updatePlaces
 import app.ontime.notify.reminders
 import app.ontime.rules.Journey
 import app.ontime.rules.Place
+import app.ontime.rules.chosenAfterReminder
+import app.ontime.rules.id
 import app.ontime.rules.inOrder
 import app.ontime.rules.leaveFor
+import app.ontime.rules.panelRoute
 import app.ontime.rules.remindedBy
 import app.ontime.text.hm
 import app.ontime.text.placeIcon
@@ -74,17 +77,17 @@ fun RouteScreen(placeId: String, model: RouteModel, onBack: () -> Unit) {
     }
 
     val form = place == null || editing
+    val close = { if (place != null && editing) editing = false else onBack() }
     BackHandler(enabled = place != null && editing) { editing = false }
 
-    val ways = (model.plan as? Plan.Ready)?.ways?.inOrder(now).orEmpty().takeIf { !form && locationOn }.orEmpty()
+    val ways = (model.plan as? Plan.Ready)?.ways.takeIf { !form && locationOn }.orEmpty().inOrder(now)
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    // The selected route, otherwise the one with the reminder, otherwise the earliest
-    val shown = ways.firstOrNull { it.id == chosen } ?: ways.firstOrNull { it.remindedBy(reminder) } ?: ways.firstOrNull()
+    val shown = ways.panelRoute(chosen, reminder)
     /** Sets or cancels the reminder of a route; null if it has no ride to follow. */
     fun reminding(j: Journey): (() -> Unit)? = leaveFor(j, ctx.reminders.leadS)?.let { l ->
         {
             val on = !j.remindedBy(reminder)
-            if (on && chosen != j.id) chosen = null // The panel shows the route with the new reminder
+            chosen = chosenAfterReminder(chosen, j.id, on)
             remind(l, on)
         }
     }
@@ -94,10 +97,8 @@ fun RouteScreen(placeId: String, model: RouteModel, onBack: () -> Unit) {
     PanelList(listState, model.refreshing, onRefresh = { if (place != null && !form && locationOn) model.planAgain(place, key) }) { status ->
         item {
             Panel(status) {
-                PlaceTitle(
-                    if (place == null && placeId != Place.HOME) stringResource(R.string.place_new) else placeName(ctx, place), placeIcon(place),
-                    onBack = { if (place != null && editing) editing = false else onBack() }, onEdit = { editing = true }.takeIf { !form },
-                )
+                val name = if (place == null && placeId != Place.HOME) stringResource(R.string.place_new) else placeName(ctx, place)
+                PlaceTitle(name, placeIcon(place), onBack = close, onEdit = { editing = true }.takeIf { !form })
                 if (!form) Text(
                     place.address, color = PanelSoft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp, bottom = 8.dp),
                 )
@@ -109,59 +110,60 @@ fun RouteScreen(placeId: String, model: RouteModel, onBack: () -> Unit) {
                 }
             }
         }
-        if (place == null || editing) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    PlaceForm(
-                        placeId, place, onCancel = { if (place != null) editing = false else onBack() },
-                        onRemove = if (place != null && placeId != Place.HOME) ({
-                            onBack()
-                            ctx.store.choices.removePlace(placeId)
-                            updatePlaces(ctx)
-                        }) else null,
-                    ) { editing = false }
+        when {
+            place == null || editing -> item { EditPlace(placeId, place, onCancel = close, onRemoved = onBack) { editing = false } }
+            shown == null -> item { NoRoute(model.plan, key.isNotBlank(), locationOn) { model.planAgain(place, key) } }
+            else -> {
+                item { RouteCard { Column(Modifier.padding(16.dp)) { Timeline(shown, placeName(ctx, place), placeIcon(place), now) } } }
+                val others = ways - shown
+                if (others.isNotEmpty()) item { SectionTitle(stringResource(R.string.route_others), Modifier.padding(start = 16.dp, top = 8.dp)) }
+                items(others) { j ->
+                    OtherRoute(j, now, j.remindedBy(reminder), reminding(j)) {
+                        chosen = j.id
+                        scope.launch { listState.animateScrollToItem(0) }
+                    }
                 }
-            }
-            return@PanelList
-        }
-        fun note(content: @Composable ColumnScope.() -> Unit) = item {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-        }
-        if (key.isBlank()) return@PanelList note { Text(stringResource(R.string.main_no_key), color = MaterialTheme.colorScheme.error) }
-        if (!locationOn) return@PanelList note {
-            Text(stringResource(R.string.route_needs_location))
-            LocationSteps(on = stored { it.choices.useLocation }, onTurnOn = { Where.use(ctx, true) }, prominent = true)
-        }
-        val plan = model.plan
-        if (shown == null) return@PanelList note {
-            when (plan) {
-                Plan.Loading -> {
-                    Text(stringResource(R.string.route_loading))
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                }
-                is Plan.Failed -> Text(plan.why, color = MaterialTheme.colorScheme.error)
-                is Plan.Ready -> Text(stringResource(R.string.route_none))
-            }
-            if (plan != Plan.Loading) OutlinedButton(onClick = { model.planAgain(place, key) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.route_again))
-            }
-        }
-        item {
-            RouteCard { Column(Modifier.padding(16.dp)) { Timeline(shown, placeName(ctx, place), placeIcon(place), now) } }
-        }
-        val others = ways.filter { it != shown }
-        if (others.isNotEmpty()) item { SectionTitle(stringResource(R.string.route_others), Modifier.padding(start = 16.dp, top = 8.dp)) }
-        items(others) { j ->
-            OtherRoute(j, now, j.remindedBy(reminder), reminding(j)) {
-                chosen = j.id
-                scope.launch { listState.animateScrollToItem(0) }
             }
         }
     }
 }
 
-/** Identifies a route by its trips, so that a selected one is found again after planning anew. */
-private val Journey.id get() = rides.joinToString("|") { it.trip.ifEmpty { "${it.line} ${it.start}" } }
+/** The form to add or change the place; [onRemoved] is called before it is deleted. */
+@Composable
+private fun EditPlace(placeId: String, place: Place?, onCancel: () -> Unit, onRemoved: () -> Unit, onSaved: () -> Unit) {
+    val ctx = LocalContext.current
+    val remove = {
+        onRemoved()
+        ctx.store.choices.removePlace(placeId)
+        updatePlaces(ctx)
+    }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        PlaceForm(placeId, place, onCancel, onRemove = remove.takeIf { place != null && placeId != Place.HOME }, onSaved)
+    }
+}
+
+/** What is missing for a route, the progress of planning, or why there is no route. */
+@Composable
+private fun NoRoute(plan: Plan, hasKey: Boolean, locationOn: Boolean, onAgain: () -> Unit) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when {
+            !hasKey -> Text(stringResource(R.string.main_no_key), color = MaterialTheme.colorScheme.error)
+            !locationOn -> {
+                Text(stringResource(R.string.route_needs_location))
+                LocationSteps(on = stored { it.choices.useLocation }, onTurnOn = { Where.use(ctx, true) }, prominent = true)
+            }
+            plan == Plan.Loading -> {
+                Text(stringResource(R.string.route_loading))
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            else -> {
+                if (plan is Plan.Failed) Text(plan.why, color = MaterialTheme.colorScheme.error) else Text(stringResource(R.string.route_none))
+                OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.route_again)) }
+            }
+        }
+    }
+}
 
 /** The back arrow, the icon and name of the place, and the button to change it if [onEdit] is not null. */
 @Composable
@@ -181,8 +183,8 @@ private fun PlaceTitle(name: String, @DrawableRes icon: Int, onBack: () -> Unit,
 }
 
 @Composable
-private fun RouteCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
-    modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = CardShape, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+private fun RouteCard(content: @Composable ColumnScope.() -> Unit) = Card(
+    Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = CardShape, elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     content = content,
 )
 
