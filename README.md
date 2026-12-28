@@ -45,7 +45,7 @@ There are two versions of the app, which can be installed side by side:
 ## Screenshots
 
 <p>
-  <img src="docs/examples/widgets-dark.png" width="380" alt="Place buttons and a widget with an approaching tram in dark mode">
+  <img src="docs/examples/widgets-dark.png" width="380" alt="Place buttons and a widget in dark mode: when to leave, and the tram on its way">
 </p>
 
 <p>
