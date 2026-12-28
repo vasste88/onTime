@@ -145,12 +145,3 @@ fun leaveFor(f: Favorite, d: Catch, leadS: Long) = Leave(
     d.dep.type, d.dep.sn, d.dep.head,
     d.from?.name ?: f.stops.firstOrNull()?.name.orEmpty(), d.dep.trip, d.dep.t, d.walkS ?: 0, leadS, stopId = d.dep.stop,
 )
-
-/** The departure with the earliest leave time among all cards. */
-data class NextLeave(val fav: Favorite, val catch: Catch, val leaveAt: Long)
-
-fun nextLeave(favs: List<Favorite>, boards: Map<String, Board>, now: Long): NextLeave? =
-    favs.flatMap { f ->
-        val b = boards[f.id]?.takeIf { !it.sample } ?: return@flatMap emptyList()
-        catchable(b, now).mapNotNull { d -> d.leaveAt?.let { NextLeave(f, d, it) } }
-    }.filter { it.leaveAt - now < 60 * 60 }.minByOrNull { it.leaveAt }

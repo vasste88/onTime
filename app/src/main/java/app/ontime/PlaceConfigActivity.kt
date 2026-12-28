@@ -7,7 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import app.ontime.data.store
-import app.ontime.home.redrawPlaces
+import app.ontime.home.updatePlaces
 import app.ontime.text.Lang
 import app.ontime.ui.AppTheme
 import app.ontime.ui.PlaceConfigScreen
@@ -30,7 +30,7 @@ class PlaceConfigActivity : ComponentActivity() {
             AppTheme {
                 PlaceConfigScreen(this.store.choices.placeOf(id)) { placeId ->
                     this.store.choices.setWidget(id, placeId)
-                    redrawPlaces(this)
+                    updatePlaces(this)
                     setResult(RESULT_OK, result)
                     finish()
                 }

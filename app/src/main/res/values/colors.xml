@@ -3,8 +3,8 @@
     <color name="ic_bg">#4C0E5F</color>
 
     <!-- Widget colors for light mode; values-night contains those for dark mode -->
-    <color name="w_panel">#E6E6E6</color>
-    <color name="w_inner">#FFFFFF</color>
+    <color name="w_page">#F5F1F7</color>
+    <color name="w_tag">#E6DDEB</color>
     <color name="w_ink">#1E1E1E</color>
     <color name="w_mute">#5E6167</color>
     <color name="w_live">#00874B</color>

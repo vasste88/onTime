@@ -4,17 +4,28 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.ontime.bkk.Futar
 import app.ontime.rules.Journey
 import app.ontime.rules.Kind
 import app.ontime.rules.LineId
 import app.ontime.rules.Place
+import app.ontime.rules.RawDep
 import app.ontime.rules.Step
+import app.ontime.rules.StopDepartures
+import app.ontime.rules.Walk
+import app.ontime.rules.chosenAfterReminder
+import app.ontime.rules.followed
+import app.ontime.rules.id
 import app.ontime.rules.inOrder
 import app.ontime.rules.journeyOf
+import app.ontime.rules.leaveFor
 import app.ontime.rules.newId
+import app.ontime.rules.panelRoute
+import app.ontime.rules.remindedBy
 import app.ontime.rules.with
+import app.ontime.rules.withHome
 
 class JourneyTest {
     private fun leg(mode: String, start: Int, end: Int, from: String, to: String, more: String = "") =
@@ -67,5 +78,40 @@ class JourneyTest {
         assertEquals("p3", listOf(home, work, work.copy(id = "p2")).newId())
         val moved = home.copy(address = "C utca 3.")
         assertEquals(listOf(moved, work), emptyList<Place>().with(home).with(work).with(moved))
+    }
+
+    @Test fun `the reminder of a route is for its first ride and keeps the walk of the route`() {
+        val ride = Step(TRAM_4, NOW + 1200, NOW + 1500, head = "Újbuda", from = "Blaha Lujza tér", trip = "t", fromId = "A")
+        val j = Journey(listOf(Step(null, NOW + 900, NOW + 1100), ride))
+        val l = leaveFor(j, 60)!!
+        assertEquals(300L, l.walkS)
+        assertEquals(NOW + 900 - 60, l.ringAt)
+        assertTrue(j.remindedBy(l))
+        // The stop may also be on a card with another walk
+        val late = StopDepartures(listOf(RawDep(TRAM_4, "", NOW + 1260, true, 60, tripId = "t")), null, null)
+        assertEquals(NOW + 960 - 60, followed(l, late, Walk(60))?.ringAt)
+        assertNull(leaveFor(Journey(listOf(Step(null, NOW, NOW + 600))), 0)) // only a walk
+    }
+
+    @Test fun `the panel shows the selected route, then the one with the reminder, then the first`() {
+        fun way(trip: String) = Journey(listOf(Step(TRAM_4, NOW + 600, NOW + 900, trip = trip, fromId = "A")))
+        val ways = listOf(way("a"), way("b"), way("c"))
+        val reminder = leaveFor(ways[1], 0)
+        assertEquals(ways[0], ways.panelRoute(null, null))
+        assertEquals(ways[1], ways.panelRoute(null, reminder))
+        assertEquals(ways[2], ways.panelRoute(ways[2].id, reminder))
+        assertEquals(ways[1], ways.panelRoute("gone", reminder))
+        assertNull(emptyList<Journey>().panelRoute(null, reminder))
+        // A new reminder is shown instead of another selection; cancelling one changes nothing
+        assertNull(chosenAfterReminder("c", "b", on = true))
+        assertEquals("b", chosenAfterReminder("b", "b", on = true))
+        assertEquals("c", chosenAfterReminder("c", "b", on = false))
+    }
+
+    @Test fun `home comes first, also without an address`() {
+        val home = Place(Place.HOME, "A utca 1.", 47.5, 19.1)
+        val work = Place("p1", "B utca 2.", 47.4, 19.0, "Munkahely")
+        assertEquals(listOf(Place.HOME to home, "p1" to work), listOf(work, home).withHome())
+        assertEquals(listOf(Place.HOME to null, "p1" to work), listOf(work).withHome())
     }
 }

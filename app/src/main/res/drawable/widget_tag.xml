@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A later departure in the large widget -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/w_tag" />
+    <corners android:radius="13dp" />
+</shape>

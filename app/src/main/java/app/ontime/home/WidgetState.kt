@@ -19,9 +19,10 @@ import app.ontime.text.staleText
 import app.ontime.text.title
 import app.ontime.text.whereText
 
-/** What a widget with the card [fav] shows, and how it uses its [height] in dp. */
-internal class WidgetState(val c: Context, widgetId: Int, val fav: Favorite, height: Float, val now: Long) {
+/** What a widget with the card [fav] shows, and how it uses its [height] in dp. [narrow] widgets show fewer words. */
+internal class WidgetState(val c: Context, widgetId: Int, val fav: Favorite, val height: Float, val narrow: Boolean, val now: Long) {
     private val known = c.store.known
+    val font = maxOf(1f, c.resources.configuration.fontScale)
 
     val view = cardView(
         fav, known.boards[fav.id], now, c.reminders.current, Where.on(c),
@@ -43,9 +44,14 @@ internal class WidgetState(val c: Context, widgetId: Int, val fav: Favorite, hei
     /** How far the approaching vehicle is from the boarding stop. */
     val approach = next?.let { vehicle?.approach(it.dep.stop, now) }
 
+    /** The later departures shown as tags. */
+    val later = view.next.drop(1).take(3)
+    /** Whether a later departure goes somewhere else or leaves from another stop, so that it needs a row of its own. */
+    val laterDiffer = later.any { it.dep.head != next?.dep?.head || it.from?.id != next.from?.id }
+
     val plan = planWidget(
-        height, maxOf(1f, c.resources.configuration.fontScale), alertText?.length ?: 0,
-        footer = stale != null || view.sample, view.several, departures = if (view.mixed) view.next.size else 1,
+        height, font, alertText?.length ?: 0,
+        footer = stale != null || view.sample, later = if (laterDiffer) later.size else minOf(1, later.size),
         hasRoute = strip(3) != null,
         stops = approach?.let { it.away + 1 } ?: 0,
     )
@@ -61,12 +67,12 @@ internal class WidgetState(val c: Context, widgetId: Int, val fav: Favorite, hei
     private fun strip(max: Int) = next?.let { view.path?.withVehicle(it.dep.stop, vehicle, max, now) }
 
     private val sync = known.sync
-    /** Color of the status dot before each departure; gray while syncing or for sample times. */
-    val dot = if (sync.busy) Mute else when (view.fresh) {
-        Fresh.UNKNOWN -> Mute
-        Fresh.GOOD -> Live
-        Fresh.AGING -> Aging
-        Fresh.OLD -> Late
+    /** Color of the status dot; gray while syncing or for sample times. On purple it has colors of its own ([onPanel]). */
+    fun dot(onPanel: Boolean) = when (view.fresh.takeIf { !sync.busy } ?: Fresh.UNKNOWN) {
+        Fresh.UNKNOWN -> if (onPanel) PanelMute else Mute
+        Fresh.GOOD -> if (onPanel) PanelLive else Live
+        Fresh.AGING -> if (onPanel) PanelAging else Aging
+        Fresh.OLD -> if (onPanel) PanelLate else Late
     }
 
     /** Footer of large widgets, for problems only. */
@@ -79,5 +85,5 @@ internal class WidgetState(val c: Context, widgetId: Int, val fav: Favorite, hei
     /** Subtitle, e.g. "Blaha Lujza tér megálló · legközelebbi · 4 perc séta"; an old position first, as low widgets cut off the end. */
     val subtitle = listOfNotNull(positionText(c, view)) + whereText(c, view)
 
-    fun later(max: Int) = laterText(c, view, view.next.drop(1).take(max), now)
+    fun laterText(max: Int) = laterText(c, view, later.take(max), now)
 }

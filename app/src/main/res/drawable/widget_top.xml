@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Purple panel at the top of the large widget -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="315" android:startColor="#3B0A4B" android:endColor="#7D2A99" />
+    <corners android:topLeftRadius="24dp" android:topRightRadius="24dp" />
+</shape>

@@ -18,6 +18,7 @@ import app.ontime.notify.reminders
 import app.ontime.sync.Sched
 import app.ontime.sync.Ticker
 import app.ontime.sync.syncer
+import app.ontime.home.Shortcuts
 
 // Components started by Android in the background
 
@@ -57,12 +58,13 @@ class TickReceiver : BroadcastReceiver() {
 
 /**
  * Reschedules the reminder and the widget tick after a reboot, an app update or a change of the "Alarms &
- * reminders" permission.
+ * reminders" permission. An update also rebuilds the app shortcuts.
  */
 class ExactAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         context.reminders.reschedule()
         Ticker.startIfNeeded(context)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Shortcuts.update(context)
     }
 }
 

@@ -44,6 +44,11 @@ class Choices internal constructor(private val p: SharedPreferences, private val
         get() = p.getBoolean("onboarded", cards.isNotEmpty())
         set(v) = flag("onboarded", v)
 
+    /** Id of the card shown in the header of the main screen; null for the one to leave for first. */
+    var headCard: String?
+        get() = p.getString("headCard", null)
+        set(v) = save { if (v == null) remove("headCard") else putString("headCard", v) }
+
     /** Minutes before the leave time at which the reminder fires. */
     var leadMin: Int
         get() = p.getInt("leadMin", 0)

@@ -5,8 +5,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,16 +28,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,30 +90,64 @@ private fun rememberVehicle(trip: String?): Vehicle? {
     return v
 }
 
-/** Shows how far the vehicle of a departure is from its stop, and on the route [path] if it is known and close. */
+/**
+ * Shows how far the vehicle of a departure is from its stop, and on a line where it is if the route [path] is known
+ * and it is close. A tap opens the list of the stops.
+ */
 @Composable
 fun Approaching(d: Dep, path: Path?, now: Long, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     val v = rememberVehicle(d.trip.takeIf { followed(d, now) }) ?: return
     val a = v.approach(d.stop, now) ?: return
     val name = path?.routes?.flatten()?.firstOrNull { it.id == a.last }?.name
+    val around = path?.withVehicle(d.stop, v, minOf(STRIP_MAX, a.away + 2), now)?.takeIf { it.vehicle != null }
+    var open by rememberSaveable { mutableStateOf(false) }
+    val label = stringResource(if (open) R.string.veh_hide_stops else R.string.veh_show_stops)
     Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background, RoundedCornerShape(12.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .then(if (around != null) Modifier.clickable(onClickLabel = label) { open = !open } else Modifier)
+            .padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VehicleDot(d.line, 24.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (around == null) VehicleDot(d.line, 24.dp)
             Text(approachText(ctx, a), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
             if (name != null && a.away > 0) Text(
                 stringResource(R.string.veh_now, name), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false),
             )
+            if (around != null) Text(if (open) "▴" else "▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        path?.withVehicle(d.stop, v, minOf(STRIP_MAX, a.away + 2), now)?.let { VehicleStrip(d.line, it) }
+        if (around != null) if (open) VehicleStrip(d.line, around) else VehicleLine(d.line, around)
     }
 }
 
-/** The stops around the boarding stop with the vehicle, which glides to its new position. */
+/**
+ * The stops from left to right, ending at the boarding stop, the only one with its name. The vehicle glides to its new
+ * position.
+ */
+@Composable
+private fun VehicleLine(line: LineId, a: Around) {
+    val pos = a.vehicle ?: return
+    if (a.here == 0) return // The first stop of the line
+    val color = Color(stripColor(line))
+    val at by animateFloatAsState(pos.toFloat(), tween(1500), label = "vehicle")
+    Column {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.CenterStart) {
+            val step = (maxWidth - 28.dp) / a.here
+            Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(5.dp).background(color))
+            for (i in 0 until a.here) Box(Modifier.offset(x = step * i + 8.dp)) { StopDot(color, 12.dp) }
+            BoardingDot(28.dp, Modifier.offset(x = step * a.here))
+            VehicleDot(line, 28.dp, Modifier.offset(x = step * at))
+        }
+        Text(
+            a.names[a.here], fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** The stops from top to bottom with their names, and the vehicle. */
 @Composable
 private fun VehicleStrip(line: LineId, a: Around) {
     val pos = a.vehicle ?: return
@@ -121,7 +161,7 @@ private fun VehicleStrip(line: LineId, a: Around) {
                 val here = i == a.here
                 Row(Modifier.height(row), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                        if (here) Box(Modifier.size(18.dp).background(color, CircleShape)) else StopDot(color, 12.dp)
+                        if (here) BoardingDot(24.dp) else StopDot(color, 12.dp)
                     }
                     Text(
                         stop, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
@@ -133,6 +173,14 @@ private fun VehicleStrip(line: LineId, a: Around) {
         VehicleDot(line, 28.dp, Modifier.offset(y = row * (at + 0.5f) - 14.dp))
     }
 }
+
+/** The boarding stop: a walking figure on a green circle. */
+@Composable
+private fun BoardingDot(size: Dp, modifier: Modifier = Modifier) =
+    Box(modifier.size(size).background(okGreen(), CircleShape), contentAlignment = Alignment.Center) {
+        val ink = if (isSystemInDarkTheme()) Ink else Color.White
+        Icon(painterResource(R.drawable.ic_walk), contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.7f))
+    }
 
 /** A vehicle: its symbol on a circle in the color of the line. */
 @Composable

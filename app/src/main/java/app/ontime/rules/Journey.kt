@@ -13,6 +13,10 @@ data class Place(val id: String, val address: String, val lat: Double, val lon: 
 /** Adds a place, or replaces the one with the same id in its position. */
 fun List<Place>.with(p: Place): List<Place> = if (any { it.id == p.id }) map { if (it.id == p.id) p else it } else this + p
 
+/** The places by id, starting with the home, which is null until it has an address. */
+fun List<Place>.withHome(): List<Pair<String, Place?>> =
+    listOf(Place.HOME to firstOrNull { it.id == Place.HOME }) + filter { it.id != Place.HOME }.map { it.id to it }
+
 /** Returns an unused id for a new place. */
 fun List<Place>.newId(): String = "p" + ((mapNotNull { it.id.removePrefix("p").toIntOrNull() }.maxOrNull() ?: 0) + 1)
 
@@ -39,6 +43,17 @@ data class Journey(val steps: List<Step>) {
         Point(s.start, name, steps.getOrNull(i - 1), s, maxOf(0L, (steps.getOrNull(i + 1)?.start ?: s.end) - s.end))
     } + Point(arrive, null, steps.last(), null)
 }
+
+/** Creates the reminder to leave for the first ride; null without a ride that can be followed. */
+fun leaveFor(j: Journey, leadS: Long): Leave? {
+    val s = j.rides.firstOrNull() ?: return null
+    val line = s.line ?: return null
+    if (s.trip.isEmpty() || s.fromId.isEmpty()) return null
+    return Leave(line.kind, line.sn, s.head, s.from, s.trip, s.start, s.start - j.leave, leadS, s.fromId, route = true)
+}
+
+/** Whether the reminder [l] is for this journey. */
+fun Journey.remindedBy(l: Leave?) = l != null && l.trip.isNotEmpty() && rides.firstOrNull()?.trip == l.trip
 
 /**
  * A point of a journey where a step begins or the journey ends.

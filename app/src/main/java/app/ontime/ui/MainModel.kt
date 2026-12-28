@@ -3,30 +3,25 @@ package app.ontime.ui
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import app.ontime.R
+import kotlinx.coroutines.withTimeoutOrNull
 import app.ontime.data.store
-import app.ontime.home.redrawWidgets
-import app.ontime.notify.reminders
 import app.ontime.rules.Favorite
-import app.ontime.rules.Leave
 import app.ontime.sync.CardEdits
 import app.ontime.sync.Sched
 import app.ontime.sync.syncer
-import app.ontime.text.Lang
-import app.ontime.text.hm
 
 /** State and actions of the main screen. */
 class MainModel(private val app: Application) : AndroidViewModel(app) {
     private val store = app.store
 
-    /** Id of the card to scroll to when opened from an app shortcut; cleared once shown. */
+    /** Id of the card to scroll to after a tap on the header; cleared once shown. */
     var focus by mutableStateOf<String?>(null)
 
     /** The cards in their new order while one is dragged, otherwise null. */
@@ -50,30 +45,28 @@ class MainModel(private val app: Application) : AndroidViewModel(app) {
         dragged = null
     }
 
-    fun syncNow() {
+    /** Whether a sync requested by [refresh] is running; ends after 10 seconds at the latest, e.g. without a connection. */
+    var refreshing by mutableStateOf(false)
+        private set
+
+    fun refresh() {
+        if (refreshing) return
+        refreshing = true
+        val start = System.currentTimeMillis() / 1000
         store.known.busy = true
         Sched.now(app)
-        toast(R.string.toast_syncing)
+        viewModelScope.launch {
+            // Nothing is requested without cards or a key
+            val asks = store.cards.isNotEmpty() && store.choices.key.isNotBlank()
+            withTimeoutOrNull(if (asks) 10_000 else 500) { store.changes.first { store.known.sync.run { maxOf(okAt, failedAt) } >= start } }
+            refreshing = false
+        }
     }
 
     /** Requests due departures while the screen is open, also without widgets. */
     fun syncIfDue() {
         if (app.syncer.due()) Sched.tick(app)
     }
-
-    /** Sets the reminder, or cancels it if [on] is false. */
-    fun remind(l: Leave, on: Boolean = true) {
-        if (on) {
-            app.reminders.set(l)
-            toast(R.string.remind_set, hm(maxOf(l.ringAt, System.currentTimeMillis() / 1000)))
-        } else {
-            app.reminders.cancel()
-            toast(R.string.remind_cancelled)
-        }
-        viewModelScope.launch { redrawWidgets(app) } // Updates the bells
-    }
-
-    private fun toast(text: Int, vararg args: Any) = Toast.makeText(app, Lang.wrap(app).getString(text, *args), Toast.LENGTH_SHORT).show()
 
     private val network = app.getSystemService(ConnectivityManager::class.java)
     /** Synchronizes as soon as the connection is restored. */

@@ -3,10 +3,12 @@ package app.ontime.home
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.actionStartActivity
@@ -33,8 +35,9 @@ import app.ontime.TapSyncActivity
 import app.ontime.WidgetConfigActivity
 import app.ontime.data.Where
 import app.ontime.data.store
-import app.ontime.rules.Catch
 import app.ontime.rules.Empty
+import app.ontime.rules.TALL
+import app.ontime.text.approachText
 import app.ontime.text.emptyText
 import app.ontime.text.favTitle
 import app.ontime.text.fromText
@@ -46,12 +49,13 @@ import app.ontime.text.whereText
 internal fun WidgetCard(c: Context, widgetId: Int) {
     val fav = c.store.cardOf(widgetId) ?: return EmptyWidget(c, widgetId)
     val size = LocalSize.current
-    val s = WidgetState(c, widgetId, fav, size.height.value, System.currentTimeMillis() / 1000)
+    val s = WidgetState(c, widgetId, fav, size.height.value, narrow = size.width < 230.dp, System.currentTimeMillis() / 1000)
     // A tap syncs; with location enabled through an activity, which is required to obtain the position
     val tap = if (Where.on(c)) actionStartActivity<TapSyncActivity>() else actionRunCallback<RefreshAction>()
-    val later = s.later(if (size.width < 230.dp) 1 else 2)
-    if (size.height < 150.dp) LowWidget(s, later, twoLines = size.height >= 52.dp, tap) else FullWidget(s, later, tap)
+    if (size.height < 150.dp) LowWidget(s, tap) else FullWidget(s, tap)
 }
+
+private fun frame(@DrawableRes image: Int) = GlanceModifier.fillMaxSize().background(ImageProvider(image)).cornerRadius(24.dp)
 
 /** Shown before a card exists; a tap opens the selection. */
 @Composable
@@ -59,42 +63,65 @@ private fun EmptyWidget(c: Context, widgetId: Int) {
     val configure = Intent(c, WidgetConfigActivity::class.java)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    Column(Frame.padding(12.dp).clickable(actionStartActivity(configure))) {
-        Text(c.getString(R.string.app_name), style = TextStyle(color = WInk, fontSize = 18.sp, fontWeight = FontWeight.Bold))
-        Text(c.getString(R.string.w_pick), style = TextStyle(color = Mute, fontSize = 13.sp))
+    Column(
+        frame(R.drawable.widget_low).padding(horizontal = 16.dp, vertical = 4.dp).clickable(actionStartActivity(configure)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OneLine(c.getString(R.string.app_name), PanelInk, 17.sp, FontWeight.Bold)
+        OneLine(c.getString(R.string.w_pick), PanelSoft, 13.sp)
     }
 }
 
-private val Frame = GlanceModifier.fillMaxSize().background(Inner).cornerRadius(20.dp)
-
-/** One-row layout: the next departure, then the stop and later departures if there is room for [twoLines]. */
+/**
+ * One-row layout, purple throughout: when to leave, then the destination and time, then the stop and later departures,
+ * as far as there is room.
+ */
 @Composable
-private fun LowWidget(s: WidgetState, later: String?, twoLines: Boolean, tap: Action) {
+private fun LowWidget(s: WidgetState, tap: Action) {
     val d = s.next
-    Column(Frame.padding(horizontal = 12.dp, vertical = 4.dp).clickable(tap), verticalAlignment = Alignment.CenterVertically) {
-        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Badge(s, d?.dep?.line ?: s.fav.lines.first().id, 0.8f) // Reduced so that two lines fit
-            Spacer(GlanceModifier.width(10.dp))
-            if (d == null) OneLine(emptyText(s.c, s.view.empty ?: Empty.LOADING), Mute, 12.sp, modifier = GlanceModifier.defaultWeight())
-            else {
-                OneLine("→ ${d.dep.head}", WInk, 14.sp, FontWeight.Bold, GlanceModifier.defaultWeight())
-                Countdown(s, d)
-                Bell(s, d)
+    val lines = when {
+        s.height >= 22 + 58 * s.font -> 3
+        s.height >= 52 -> 2
+        else -> 1
+    }
+    Row(
+        frame(R.drawable.widget_low).padding(horizontal = 14.dp, vertical = 4.dp).clickable(tap), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Badge(s, d?.dep?.line ?: s.fav.lines.first().id, 0.85f)
+        Column(GlanceModifier.defaultWeight().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (d == null) {
+                if (lines > 1) OneLine(favTitle(s.c, s.fav), PanelInk, 15.sp, FontWeight.Bold)
+                OneLine(emptyText(s.c, s.view.empty ?: Empty.LOADING), PanelSoft, 12.sp)
+            } else {
+                val (label, value) = leaveText(s, d)
+                OneLine(if (s.narrow) value else "$label $value".trim(), PanelInk, 17.sp, FontWeight.Bold)
+                val rest = GlanceModifier.fillMaxWidth()
+                // A warning about outdated times replaces the last line
+                if (lines == 3 || (lines == 2 && s.stale == null)) Row(rest, verticalAlignment = Alignment.CenterVertically) {
+                    if (lines == 2) Status(s, onPanel = true)
+                    PanelDeparture(s, d, 13.sp, GlanceModifier.defaultWeight())
+                }
+                if (lines > 1 && s.stale != null) OneLine(s.stale, PanelLate, 12.sp)
+                else if (lines == 3) Row(rest, verticalAlignment = Alignment.CenterVertically) {
+                    Status(s, onPanel = true)
+                    OneLine(where(s), PanelSoft, 12.sp, modifier = GlanceModifier.defaultWeight())
+                    s.laterText(if (s.narrow) 1 else 2)?.let { OneLine(" $it", PanelSoft, 12.sp) }
+                }
             }
         }
-        val below = GlanceModifier.fillMaxWidth().padding(top = 1.dp)
-        // A warning about outdated times replaces the second line
-        if (twoLines && s.stale != null) OneLine(s.stale, Late, 12.sp, modifier = below)
-        else if (twoLines) Row(below, verticalAlignment = Alignment.CenterVertically) {
-            if (s.alertText != null) AlertMark() // The text is shown in the app
-            OneLine(lowSubtitle(s), Mute, 12.sp, modifier = GlanceModifier.defaultWeight())
-            if (later != null) OneLine(" $later", Mute, 12.sp)
-        }
+        if (d != null) Bell(s, d, 34.dp)
     }
 }
 
-/** The stop of the departure above, as the one-row layout has no title. */
-private fun lowSubtitle(s: WidgetState): String {
+/** The dot for the age of the times, and the mark of an alert that is not shown as text. */
+@Composable
+private fun Status(s: WidgetState, onPanel: Boolean) {
+    OneLine("● ", s.dot(onPanel), 11.sp)
+    if (s.alertText != null && (onPanel || s.plan.alertLines == 0)) OneLine("⚠ ", if (onPanel) PanelAging else Aging, 12.sp, FontWeight.Bold)
+}
+
+/** The boarding stop and the walk, after an old position. */
+private fun where(s: WidgetState): String {
     val from = s.next?.from
     return when {
         s.view.several && from != null -> listOfNotNull(positionText(s.c, s.view), fromText(s.c, from))
@@ -103,72 +130,74 @@ private fun lowSubtitle(s: WidgetState): String {
     }.joinToString(" · ")
 }
 
+/** Large layout: the purple panel, and below it the stop, the alert, the route strip and the later departures. */
 @Composable
-private fun AlertMark() = Text("⚠ ", style = TextStyle(color = Aging, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-
-/** Layout with a title, the alert, and the departures in an inner panel. */
-@Composable
-private fun FullWidget(s: WidgetState, later: String?, tap: Action) {
-    Column(Frame.padding(12.dp).clickable(tap)) {
-        Title(s)
-        if (s.alertText != null && s.plan.alertLines > 0) {
-            Spacer(GlanceModifier.height(4.dp))
-            Text(s.alertText, maxLines = s.plan.alertLines, style = TextStyle(color = Aging, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-        }
-        Spacer(GlanceModifier.height(6.dp))
-        // Inner panel with better contrast for the red and green times
-        Column(
-            GlanceModifier.fillMaxWidth().defaultWeight().background(Panel).cornerRadius(12.dp)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-        ) {
-            if (s.view.empty != null) Text(emptyText(s.c, s.view.empty), style = TextStyle(color = Mute, fontSize = 13.sp))
-            else s.view.next.take(s.plan.rows).forEachIndexed { i, d ->
-                DepartureRow(s, d, withStop = i > 0 || s.strip == null)
-                if (i == 0 && s.strip != null) Strip(s, d, s.strip, thenText(s, later), GlanceModifier.defaultWeight())
+private fun FullWidget(s: WidgetState, tap: Action) {
+    val d = s.next
+    Column(frame(R.drawable.widget_page).clickable(tap)) {
+        TopPanel(s)
+        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)) {
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Status(s, onPanel = false)
+                s.approach?.let { OneLine(approachText(s.c, it) + " · ", WInk, 12.sp, FontWeight.Bold) }
+                OneLine(where(s), Mute, 12.sp, modifier = GlanceModifier.defaultWeight())
             }
-            if (s.strip == null) {
-                // On a separate line to avoid truncation
-                thenText(s, later)?.let { Row(GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.End) { OneLine(it, Mute, 12.sp) } }
-                Spacer(GlanceModifier.defaultWeight()) // Otherwise the strip fills the remaining space
-            }
-            if (s.footer != null) OneLine(s.footer, if (s.stale != null) Late else s.dot, 11.sp)
+            if (s.alertText != null && s.plan.alertLines > 0) Text(
+                s.alertText, maxLines = s.plan.alertLines, modifier = GlanceModifier.padding(top = 4.dp),
+                style = TextStyle(color = Aging, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            )
+            if (d != null && s.strip != null) Strip(s, d, s.strip, GlanceModifier.defaultWeight())
+            Later(s)
+            if (s.strip == null) Spacer(GlanceModifier.defaultWeight()) // Otherwise the strip fills the remaining space
+            if (s.footer != null) OneLine(s.footer, if (s.stale != null) Late else Mute, 11.sp)
         }
     }
 }
 
-/** Later departures as text, unless they have rows of their own. */
-private fun thenText(s: WidgetState, later: String?) = later.takeIf { !s.view.mixed || (s.plan.rows == 1 && s.strip != null) }
-
-/** Badges, title and subtitle of the full layout. */
+/** When to leave in large type with the reminder button, or why there is no departure. */
 @Composable
-private fun Title(s: WidgetState) {
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        s.fav.lines.take(3).forEach {
-            Badge(s, it.id, if (s.fav.lines.size == 1) 1f else 0.8f)
-            Spacer(GlanceModifier.width(6.dp))
-        }
-        Column(GlanceModifier.defaultWeight().padding(start = 4.dp)) {
-            OneLine(favTitle(s.c, s.fav), WInk, 14.sp, FontWeight.Bold)
-            Row(GlanceModifier.fillMaxWidth()) {
-                if (s.alertText != null && s.plan.alertLines == 0) AlertMark() // No room for the alert line
-                if (s.subtitle.isNotEmpty()) OneLine(s.subtitle.joinToString(" · "), Mute, 12.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DepartureRow(s: WidgetState, d: Catch, withStop: Boolean) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (s.view.mixed) {
-            Badge(s, d.dep.line, 0.65f)
-            Spacer(GlanceModifier.width(6.dp))
-        }
+private fun TopPanel(s: WidgetState) {
+    val d = s.next
+    val tall = s.height >= TALL
+    val edge = if (tall) 10.dp else 8.dp
+    Row(
+        GlanceModifier.fillMaxWidth().background(ImageProvider(R.drawable.widget_top)).padding(start = 16.dp, end = 14.dp, top = edge, bottom = edge),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(GlanceModifier.defaultWeight()) {
-            OneLine("→ ${d.dep.head}", WInk, 14.sp, FontWeight.Medium)
-            if (withStop && s.view.several && d.from != null) OneLine(fromText(s.c, d.from), Mute, 12.sp)
+            if (d == null) {
+                OneLine(favTitle(s.c, s.fav), PanelInk, 17.sp, FontWeight.Bold)
+                OneLine(emptyText(s.c, s.view.empty ?: Empty.LOADING), PanelSoft, 13.sp)
+                return@Column
+            }
+            val (label, value) = leaveText(s, d)
+            if (tall && label.isNotEmpty()) OneLine(label, PanelSoft, 12.sp)
+            OneLine(if (tall || s.narrow) value else "$label $value".trim(), PanelInk, if (tall && !s.narrow) 28.sp else 20.sp, FontWeight.Bold)
+            Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Badge(s, d.dep.line, 0.65f)
+                Spacer(GlanceModifier.width(6.dp))
+                PanelDeparture(s, d, 14.sp, GlanceModifier.defaultWeight())
+            }
         }
-        Countdown(s, d)
-        Bell(s, d)
+        if (d != null) {
+            Spacer(GlanceModifier.width(10.dp))
+            Bell(s, d, if (tall) 44.dp else 38.dp)
+        }
+    }
+}
+
+/** The later departures: each in a row of its own with the destination if they differ and there is room, otherwise side by side. */
+@Composable
+private fun Later(s: WidgetState) {
+    if (s.plan.rows == 0) return
+    val ownRows = s.laterDiffer && s.plan.rows >= minOf(2, s.later.size)
+    val rows = if (ownRows) s.later.take(s.plan.rows).map { listOf(it) } else listOf(s.later.take(if (s.narrow) 1 else 3))
+    rows.forEach { row ->
+        Row(GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+            row.forEachIndexed { i, d ->
+                if (i > 0) Spacer(GlanceModifier.width(7.dp))
+                Tag(s, d, withHead = ownRows)
+            }
+        }
     }
 }

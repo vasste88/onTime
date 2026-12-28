@@ -45,12 +45,12 @@ There are two versions of the app, which can be installed side by side:
 ## Screenshots
 
 <p>
-  <img src="docs/examples/widgets-dark.png" width="380" alt="Place buttons and a widget with an approaching tram in dark mode">
+  <img src="docs/examples/widgets-dark.png" width="380" alt="Place buttons and a widget in dark mode: when to leave, and the tram on its way">
 </p>
 
 <p>
-  <img src="docs/examples/main-light.png" width="190" alt="Main screen with places and an approaching tram">
-  <img src="docs/examples/route.png" width="190" alt="Route to a place as a timeline">
+  <img src="docs/examples/main-light.png" width="190" alt="Main screen: when to leave, places and an approaching tram">
+  <img src="docs/examples/route.png" width="190" alt="Route to a place with its time to leave">
   <img src="docs/examples/pick-line.png" width="190" alt="Selection of a line">
 </p>
 
@@ -62,23 +62,25 @@ There are two versions of the app, which can be installed side by side:
 
 That's it. Add as many widgets as you like, and make them bigger to see the stops along the line.
 
-For route planning to your favourite places, tap *Add place* and enter its name, icon and address, then place the *OnTime – Place* widget.
+For route planning to your favourite places, tap *New place* and enter its name, icon and address, then place the *OnTime – Place* widget. Your places are also there when you touch and hold the app icon.
 
-Changed your mind? Touch and hold a widget to resize it or, on most launchers, to choose another line or place.
+Changed your mind? In the app, tap the title of a card to change it. Touch and hold a widget to resize it or, on most launchers, to choose another line or place.
 
 ## How it works
 
 **When to leave.** OnTime counts down to when *you* have to leave, not just to when the tram does. Departures you can't catch any more are hidden, and the way down to the deep metro lines is included.
 
+**The panel on top.** The app opens with the line you have to leave for first. Would you rather keep an eye on another one? Tap its departure, and it moves to the top.
+
 **The right stop.** Added several stops of a line? With location allowed, you see the one nearest to you. Add all of them, and the card works wherever you are along the line.
 
-**Live times.** Widgets update by themselves while your phone is awake, more often when it's nearly time to go. Can't wait? Tap the widget. The little dot tells you how fresh the times are: green is good, yellow and red are getting old. No connection? You still see the last known times.
+**Live times.** Widgets update by themselves while your phone is awake, more often when it's nearly time to go. Can't wait? Tap the widget, or pull down the list in the app. The little dot tells you how fresh the times are: green is good, yellow and red are getting old. No connection? You still see the last known times.
 
 **Live vehicles.** From 20 minutes before departure you see how many stops away your tram, trolleybus or bus is, and it moves along the line as it gets closer. BKK doesn't share where the metro is, so that one stays a mystery.
 
-**Places.** One tap shows the ways to get there from where you are: when to leave, where to change and when you arrive. Nothing is planned, and no data is used, until you tap.
+**Places.** One tap shows the ways to get there from where you are: when to leave, where to change and when you arrive. The route that gets you there first is on top, and a tap on another one shows that instead. Nothing is planned, and no data is used, until you tap.
 
-**Reminders.** Tap the bell next to a departure and OnTime tells you when to go. If the tram is late, so is the reminder. If it's cancelled, you'll know.
+**Reminders.** Tap the time to leave, or a later departure, and OnTime tells you when to go. It works for routes too. If the tram is late, so is the reminder. If it's cancelled, you'll know.
 
 **Alerts.** Disruptions show up on the lines they affect. Seen it? Hide it. Alerts about lifts and step-free access can be switched off altogether.
 

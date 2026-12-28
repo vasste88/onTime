@@ -10,6 +10,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import androidx.core.graphics.createBitmap
+import app.ontime.R
 import app.ontime.rules.LineId
 import app.ontime.text.lineColors
 import app.ontime.text.lineEdge
@@ -50,15 +51,33 @@ private fun drawBadge(c: Context, line: LineId): Bitmap {
     return bmp
 }
 
-/** Draws a stop of the route strip: a ring in [color], or a larger solid dot for the boarding stop ([here]). */
-internal fun dotBitmap(c: Context, color: Long, here: Boolean): Bitmap = badgeCache.getOrPut("dot:$color:$here:${c.resources.displayMetrics.density}") {
+/** Draws a stop of the route strip: a ring in [color]. */
+internal fun dotBitmap(c: Context, color: Long): Bitmap = badgeCache.getOrPut("dot:$color:${c.resources.displayMetrics.density}") {
     val d = c.resources.displayMetrics.density
     val bmp = createBitmap((16 * d).toInt(), (16 * d).toInt())
     val canvas = Canvas(bmp)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
-    canvas.drawCircle(8 * d, 8 * d, if (here) 7.5f * d else 5.5f * d, paint)
-    if (!here) canvas.drawCircle(8 * d, 8 * d, 3f * d, paint.apply { this.color = android.graphics.Color.WHITE })
+    canvas.drawCircle(8 * d, 8 * d, 5.5f * d, paint)
+    canvas.drawCircle(8 * d, 8 * d, 3f * d, paint.apply { this.color = android.graphics.Color.WHITE })
     bmp
+}
+
+/** Draws the boarding stop: a walking figure on a green circle, 20 dp wide. */
+internal fun boardingBitmap(c: Context): Bitmap {
+    val green = c.getColor(R.color.w_live)
+    return badgeCache.getOrPut("boarding:$green:${c.resources.displayMetrics.density}") {
+        val size = (20 * c.resources.displayMetrics.density).toInt()
+        val bmp = createBitmap(size, size)
+        val canvas = Canvas(bmp)
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = green })
+        c.getDrawable(R.drawable.ic_walk)?.mutate()?.apply {
+            setTint(c.getColor(R.color.w_page))
+            val edge = (size * 0.15f).toInt()
+            setBounds(edge, edge, size - edge, size - edge)
+            draw(canvas)
+        }
+        bmp
+    }
 }
 
 /** A single pixel of [color], stretched to draw lines. */
