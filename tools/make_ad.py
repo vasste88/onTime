@@ -8,7 +8,7 @@ guide's pictures, and overview-en.png: the headline picture and the third one si
 """
 from html import escape
 
-from make_store_art import GRADIENT, ICON, OUT, ROW_CSS, draw, glyph, row
+from make_store_art import EDGE, GRADIENT, ICON, OUT, PANEL, ROW_CSS, bell, clock, draw, glyph, leave_text, row
 
 YELLOW, RED, GREEN, INK, LIVE = "#FFD800", "#E41F18", "#4CA22F", "#1E1E1E", "#98C421"
 
@@ -106,26 +106,47 @@ def set_stops(t):
     return frame(t, t["t2"], t["s2"], f'<div class="card" style="top:438px;padding:0 48px">{html}</div><div class="tip">{pin}<div>{t["tip2"]}</div></div>', css, 2)
 
 
-def read_widget(t, top=396):
-    """3: a larger widget with the stops on the line, and what each part means"""
-    css = f'''u{{text-decoration:none;width:52px;height:52px;border-radius:50%;background:#fff;color:#4C0E5F;font-size:32px;font-weight:700;display:grid;place-items:center;flex:none;line-height:1}}
-      .w{{top:{top}px;height:424px}}
-      .r{{position:absolute;left:40px;right:40px;top:26px;height:140px;display:flex;align-items:center;gap:34px}}
-      .r b{{width:148px;height:112px;border-radius:18px;background:{RED};font-size:68px;display:grid;place-items:center;flex:none}}
-      .t{{display:flex;align-items:center;gap:16px;font-size:68px;font-weight:700;color:{LIVE};line-height:1.2;white-space:nowrap}} .t i{{width:24px;height:24px;border-radius:50%;background:{LIVE}}}
-      .t small{{font-size:46px;color:#fff;display:flex;align-items:center;margin:0 0 0 8px}}
+PAGE, GRAY = "#1B191D", "#b9b3bd"
+BIG_CSS = f'''.big{{position:absolute;left:72px;right:72px;border-radius:52px;background:{PAGE};{EDGE},0 24px 80px #0007;overflow:hidden}}
+      .big .up{{background:{PANEL};padding:26px 44px 28px;display:flex;align-items:center}} .big .up>div{{flex:1}}
+      .big .up small{{font-size:33px;color:#e9d3f1;display:block;line-height:1.2}} .big .up strong{{font-size:80px;line-height:1.12;letter-spacing:-2px;display:block}}
+      .big .to{{display:flex;align-items:center;gap:20px;font-size:35px;margin-top:8px;white-space:nowrap}} .big .to b{{border-radius:12px;padding:2px 18px 5px;font-size:38px}} .big .to em{{font-style:normal;font-weight:700;color:{LIVE};margin-left:14px}}
+      .big .low{{padding:20px 44px 22px}} .big .say{{font-size:33px;color:{GRAY};margin:0 0 6px;display:flex;align-items:center;gap:14px;white-space:nowrap}} .big .say b{{color:#fff}} .big .say i{{width:18px;height:18px;border-radius:50%;background:{LIVE}}}
+      .way{{position:relative}} .way>i{{position:absolute;left:31px;width:10px}}
+      .way p{{position:absolute;left:0;margin:0;display:flex;align-items:center;gap:32px;font-size:35px;color:{GRAY}}} .way p.me{{color:#fff;font-weight:700;font-size:40px}}
+      .way p u{{box-sizing:border-box;width:32px;height:32px;margin:0 20px;border-radius:50%;background:#fff}}
+      .way p s{{width:72px;height:72px;border-radius:50%;background:{LIVE};display:grid;place-items:center;text-decoration:none}}
+      .way .car{{position:absolute;left:0;width:72px;height:72px;box-sizing:border-box;border-radius:50%;border:5px solid #5e6167;display:grid;place-items:center}}'''
+
+
+def big_widget(t, top, badge, color, ink, icon, head, mins, leave, say, stops, pos, height, on=True):
+    """The large widget: the purple panel, and the stops up to the last one, where you board, with the vehicle at [pos]"""
+    label, when = leave_text(leave, t["unit"])
+    dot = min(72, height - 4)  # Size of the vehicle and of the walking figure
+    round_ = f"width:{dot}px;height:{dot}px;margin:0 {(72 - dot) / 2}px;"
+    way = "".join(f'<p class="{"me" if i == len(stops) - 1 else ""}" style="top:{i * height}px;height:{height}px">'
+                  + (f'<s style="{round_}">{glyph("ic_walk", INK, dot * .7)}</s>' if i == len(stops) - 1 else f'<u style="border:8px solid {color}"></u>') + f"{s}</p>"
+                  for i, s in enumerate(stops))
+    return (f'<div class="big" style="top:{top}px"><div class="up"><div><small>{label}</small><strong>{when}</strong>'
+            f'<div class="to"><b style="background:{color};color:{ink}">{badge}</b>→ {head}<em>{clock(mins)}</em></div></div>{bell(on, 124)}</div>'
+            f'<div class="low"><p class="say"><i></i><span>{say}</span></p><div class="way" style="height:{height * len(stops)}px">'
+            f'<i style="background:{color};top:{height / 2}px;bottom:{height / 2}px"></i>{way}'
+            f'<div class="car" style="{round_}top:{(pos + .5) * height - dot / 2}px;background:{color}">{glyph(icon, ink, dot * .64)}</div></div></div></div>')
+
+
+def read_widget(t, top=376):
+    """3: the large widget, and what each part means"""
+    css = f'''{BIG_CSS}
+      u.n{{text-decoration:none;width:46px;height:46px;border-radius:50%;background:#fff;color:#4C0E5F;font-size:29px;font-weight:700;display:grid;place-items:center;flex:none;line-height:1}}
       .mark{{position:absolute;transform:translate(-50%,-50%);box-shadow:0 4px 16px #0008}}
-      .stops{{position:absolute;left:94px;top:238px}} .stops:before{{content:"";position:absolute;left:17px;top:0;bottom:0;width:7px;background:{RED}}}
-      .stops div{{position:relative;height:56px;display:flex;align-items:center;gap:30px;font-size:32px;color:#c6c6c6}} .stops strong{{color:#fff;font-size:38px}}
-      .stops i{{width:26px;height:26px;margin:0 7px;box-sizing:border-box;border-radius:50%;background:#fff;border:7px solid {RED}}}
-      .stops i.me{{width:40px;height:40px;margin:0;background:{RED};border:0}}
-      .list{{position:absolute;left:84px;right:72px;top:{top + 424 + 26}px;display:grid;gap:12px}} .list div{{display:flex;align-items:center;gap:26px;font-size:33px;line-height:1.25}}'''
-    mark = lambda k, x, y: f'<u class="mark" style="left:{x}px;top:{y}px">{k}</u>'
-    html = (f'<div class="card w"><div class="r"><b>75</b><div style="flex:1"><div style="font-size:38px;color:#c6c6c6">→ Jászai Mari tér</div>'
-            f'<div class="t"><i></i>9 {t["unit"]}<small>({glyph("ic_walk", "#fff", 48)}5 {t["unit"]})</small></div></div>{glyph("ic_bell", "#fff", 70)}</div>'
-            f'<div class="stops"><div><i></i>Benczúr utca</div><div><i class="me"></i><strong>Hősök tere M</strong></div><div><i></i>Vágány utca / Dózsa György út</div></div></div>'
-            + "".join(mark(k + 1, x, top + 200) for k, x in enumerate((306, 430, 680, 933))) + mark(5, 526, top + 322)
-            + '<div class="list">' + "".join(f'<div><u>{i + 1}</u><span>{x}</span></div>' for i, x in enumerate(t["parts"])) + "</div>")
+      .list{{position:absolute;left:84px;right:72px;top:{top + 656}px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-template-columns:1fr 1fr;gap:12px 30px}}
+      .list div{{display:flex;align-items:center;gap:20px;font-size:31px;line-height:1.25;white-space:nowrap}}'''
+    mark = lambda k, x, y: f'<u class="n mark" style="left:{x}px;top:{top + y}px">{k}</u>'
+    x1, x2 = t["marks"]
+    html = (big_widget(t, top, "75", RED, "#fff", "ic_trolleybus", "Jászai Mari tér", 9, 5, t["near"],
+                       ["Ötvenhatosok tere", "Damjanich utca / Dózsa György út", "Benczúr utca", "Hősök tere M"], 0, 70)
+            + mark(1, x1, 114) + mark(2, x2, 192) + mark(3, 880, 58) + mark(4, 520, 566)
+            + '<div class="list">' + "".join(f'<div><u class="n">{i + 1}</u><span>{x}</span></div>' for i, x in enumerate(t["parts"])) + "</div>")
     return frame(t, t["t3"], t["s3"], html, css, 3)
 
 
@@ -161,25 +182,12 @@ def go_home(t):
 
 def where_is_it(t):
     """5: the approaching tram on the stops of the line"""
-    H, GRAY = 66, "#c6c6c6"
-    stops = ["Oktogon", "Király utca", "Wesselényi utca", "Blaha Lujza tér", "Rákóczi tér"]
-    here, pos = 3, 1.5
-    css = f'''.top{{display:flex;align-items:center;gap:30px}} .top b{{background:{YELLOW};color:{INK};border-radius:18px;width:120px;height:92px;font-size:58px;display:grid;place-items:center;flex:none}}
-      .top div div{{font-size:35px;color:{GRAY}}} .top strong{{display:flex;align-items:center;gap:16px;font-size:64px;line-height:1.15;color:{LIVE};white-space:nowrap}}
-      .top i{{width:22px;height:22px;border-radius:50%;background:{LIVE}}} .top small{{font-size:42px;color:#fff;display:flex;align-items:center}}
-      .in{{background:#303236;border-radius:32px;margin-top:26px;padding:22px 34px 18px}}
-      .say{{font-size:36px;color:{GRAY};margin:0 0 10px}} .say b{{color:#fff}}
-      .way{{position:relative;height:{H * len(stops)}px}} .way>i{{position:absolute;left:31px;top:0;bottom:0;width:10px;background:{YELLOW}}}
-      .way p{{position:absolute;left:0;margin:0;height:{H}px;display:flex;align-items:center;gap:36px;font-size:36px}} .way u{{box-sizing:border-box;width:32px;height:32px;margin:0 20px;border-radius:50%;background:#fff;border:8px solid {YELLOW}}}
-      .way u.me{{width:46px;height:46px;margin:0 13px;background:{YELLOW}}}
-      .car{{position:absolute;left:0;top:{(pos + .5) * H - 36}px;width:72px;height:72px;box-sizing:border-box;border-radius:50%;background:{YELLOW};border:5px solid {INK};box-shadow:0 0 0 7px {LIVE},0 8px 24px #0009;display:grid;place-items:center}}
-      .for{{position:absolute;left:72px;right:72px;top:1098px;display:flex;align-items:center;justify-content:center;gap:20px;font-size:32px;color:#eadcf0}}'''
-    way = "".join(f'<p style="top:{i * H}px;color:{"#fff" if i == here else GRAY};font-weight:{700 if i == here else 400}">'
-                  f'<u class="{"me" if i == here else ""}"></u><span style="opacity:{.5 if i < pos else 1}">{s}</span></p>' for i, s in enumerate(stops))
-    html = (f'<div class="top"><b>6</b><div><div>→ Móricz Zsigmond körtér</div><strong><i></i>5 {t["unit"]}<small>({glyph("ic_walk", "#fff", 44)}1 {t["unit"]})</small></strong></div></div>'
-            f'<div class="in"><p class="say">{t["away"]}</p><div class="way"><i></i>{way}<div class="car">{glyph("ic_tram", INK, 46)}</div></div></div>')
+    css = BIG_CSS + '''
+      .for{position:absolute;left:72px;right:72px;top:1106px;display:flex;align-items:center;justify-content:center;gap:20px;font-size:32px;color:#eadcf0}'''
+    html = big_widget(t, 420, "6", YELLOW, INK, "ic_tram", "Móricz Zsigmond körtér", 5, 1, t["away"],
+                      ["Oktogon", "Király utca", "Wesselényi utca", "Blaha Lujza tér"], 1.5, 80)
     kinds = "".join(glyph(i, "#eadcf0", 44) for i in ("ic_tram", "ic_trolleybus", "ic_bus"))
-    return frame(t, t["t5"], t["s5"], f'<div class="card" style="top:430px;padding:28px 36px 32px">{html}</div><div class="for">{kinds}{t["kinds"]}</div>', css, 5)
+    return frame(t, t["t5"], t["s5"], f'{html}<div class="for">{kinds}{t["kinds"]}</div>', css, 5)
 
 
 def overview(t):
@@ -188,7 +196,7 @@ def overview(t):
     head = '<!DOCTYPE html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}svg{display:block}</style>'
     plain = "<style>body{background:none!important}.foot,.step{display:none!important}</style>"
     pages = "".join(f'<iframe style="left:{k * 1000}px;z-index:{2 - k}" srcdoc="{escape(head + page(t) + plain)}"></iframe>'
-                    for k, page in enumerate((ad, lambda t: read_widget(t, 430))))  # 430: the top of the phone
+                    for k, page in enumerate((ad, lambda t: read_widget(t, 408))))  # about the top of the phone
     return f'''<style>
       body{{width:2080px;height:1390px;background:{GRADIENT};color:#fff;font-family:"Segoe UI",sans-serif;position:relative}}
       iframe{{position:absolute;top:0;width:1080px;height:1220px;border:0}}
@@ -205,8 +213,8 @@ HU = dict(title="Ne várj többet<br>a megállóban!", sub="Az OnTime a kezdők�
           t2="Add meg, hol<br>szállsz fel!", s2="Válaszd ki a megállóidat,<br>és add meg, hány perc sétára vannak!", all="Az összes megálló", too="Ez is erre jár, és szintén jó neked:",
           tip2="Ha engedélyezed a helymeghatározást, mindig a legközelebbit látod.",
           t3="Egy pillantás,<br>és tudod.", s3="Tedd ki a widgetet a kezdőképernyődre!",
-          parts=("<b>Zöld pont:</b> élő adat", "<b>Ekkor érkezik</b> a járat a megállóba",
-                 "<b>Ekkor indulj,</b> ha nem szeretnél várni", "<b>Koppints a csengőre,</b> ha szeretnél értesítést kapni", "<b>Itt szállsz fel</b>"),
+          parts=("Ekkor <b>indulj</b>", "Ekkor <b>jön</b> a járatod", "Koppints, és <b>szólunk</b>", "Itt <b>szállsz fel</b>"),
+          near="<b>3 megállónyira</b> · 4 perc séta", marks=(610, 640),
           t4="Egy érintésnyire<br>kedvenc helyeidtől!", s4="Mentsd el a fontos helyeidet, és az OnTime onnan tervez útvonalat, ahol épp vagy.",
           home="Otthon", work="Munkahely", gym="Edzés", here="Jelenlegi helyed", walk="{} perc séta", ride="7 perc · 4 megálló",
           t5="Lásd, hol jár<br>a villamosod!", s5="Az OnTime mutatja, hány megállónyira van még, és mikor kell indulnod.",
@@ -219,8 +227,8 @@ EN = dict(title="Stop waiting<br>at the stop.", sub="OnTime shows your next ride
           t2="Set where<br>you get on.", s2="Tick your stops, and enter how many minutes you walk there.", all="Every stop", too="This one also works for you:",
           tip2="You can set more than one stop. If you allow location, you always see the nearest one.",
           t3="One glance,<br>and you know.", s3="Put the widget on your home screen.",
-          parts=("<b>Green dot:</b> the data is fresh", "<b>When it leaves</b> the stop",
-                 "<b>When you should leave</b> to catch it", "<b>Tap the bell</b> to be told when it's time to go", "<b>Where you get on</b>"),
+          parts=("When to <b>leave</b>", "When it <b>departs</b>", "Tap for a <b>reminder</b>", "Where you <b>get on</b>"),
+          near="<b>3 stops away</b> · 4 min walk", marks=(456, 640),
           t4="One tap to your<br>favorite places.", s4="Save the places that matter to you, and OnTime plans the way from wherever you are.",
           home="Home", work="Work", gym="Gym", here="Your location", walk="{} min walk", ride="7 min · 4 stops",
           t5="See where<br>your tram is.", s5="OnTime shows how many stops away it is, and when you should leave.",

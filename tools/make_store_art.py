@@ -48,21 +48,41 @@ def glyph(name, color, size):
 ICON = f'<svg viewBox="18 18 72 72" width="100%" height="100%"><rect x="18" y="18" width="72" height="72" fill="{PURPLE}"/>{paths("ic_launcher_foreground")}</svg>'
 
 
-def row(badge, bg, fg, radius, head, mins, leave, unit, bell):
+def leave_text(leave, unit):
+    """When to leave in the language of [unit]: a label and the time, as in the widgets; [leave] may be a word"""
+    if isinstance(leave, str):
+        return "", "Indulj most" if unit == "perc" else "Leave now"
+    return ("Indulj", f"{leave} perc múlva") if unit == "perc" else ("Leave", f"in {leave} min")
+
+
+def clock(mins):
+    """The time [mins] after 17:36, the time shown on the phones"""
+    return f"17:{36 + mins}"
+
+
+def bell(on, size):
+    """The round reminder button: filled if set, otherwise outlined"""
+    look = "background:#98C421" if on else "box-shadow:inset 0 0 0 3px #98C421"
+    return (f'<span style="width:{size}px;height:{size}px;border-radius:50%;{look};display:grid;place-items:center;flex:none">'
+            f'{glyph("ic_bell" if on else "ic_bell_outline", "#1E1E1E" if on else "#fff", size * .54)}</span>')
+
+
+def row(badge, bg, fg, radius, head, mins, leave, unit, on):
+    """The one-row widget: when to leave, the destination and the time"""
     return f'''<div class="row"><b class="badge" style="background:{bg};color:{fg};border-radius:{radius}">{badge}</b>
-      <div class="mid"><div class="head">→ {head}</div>
-      <div class="time"><i></i><span>{mins} {unit}</span><small>({glyph("ic_walk", "#fff", 24)}{leave if isinstance(leave, str) else f"{leave} {unit}"})</small></div></div>
-      {glyph("ic_bell" if bell else "ic_bell_outline", "#fff", 34)}</div>'''
+      <div class="mid"><div class="when">{" ".join(leave_text(leave, unit)).strip()}</div>
+      <div class="head">→ {head} · <b>{clock(mins)}</b></div></div>{bell(on, 54)}</div>'''
 
 
-ROW_CSS = """
-      .rows{width:530px;margin-left:12px;display:grid;gap:18px}
-      .row{background:#1E1E1E;border-radius:26px;padding:18px 24px;display:flex;align-items:center;gap:20px;box-shadow:0 8px 24px #0005}
-      .badge{width:74px;height:58px;font-size:34px;display:grid;place-items:center;flex:none}
-      .mid{flex:1;min-width:0} .head{font-size:21px;color:#c6c6c6;white-space:nowrap}
-      .time{display:flex;align-items:center;font-size:36px;font-weight:700;color:#98C421;line-height:1.25;white-space:nowrap}
-      .time i{width:12px;height:12px;border-radius:50%;background:#98C421;margin-right:12px}
-      small{font-size:24px;color:#fff;display:flex;align-items:center;margin-left:14px}
+# The purple panel of the app and the widgets, with an edge that sets it off from the purple page
+PANEL = "linear-gradient(135deg,#3B0A4B,#7D2A99)"
+EDGE = "box-shadow:0 0 0 2px #ffffff40,0 8px 24px #0005"
+ROW_CSS = f"""
+      .rows{{width:530px;margin-left:12px;display:grid;gap:18px}}
+      .row{{background:{PANEL};{EDGE};border-radius:28px;padding:18px 20px;display:flex;align-items:center;gap:18px}}
+      .badge{{width:74px;height:58px;font-size:34px;display:grid;place-items:center;flex:none}}
+      .mid{{flex:1;min-width:0;white-space:nowrap}} .head{{font-size:19px;color:#e9d3f1;margin-top:2px}} .head b{{color:#98C421}}
+      .when{{font-size:31px;font-weight:700;line-height:1.2;letter-spacing:-.3px}}
 """
 GRADIENT = "linear-gradient(120deg,#3b0a4b,#6a1c83)"
 
@@ -90,9 +110,15 @@ def shoot(html, w, h, target, mode):
         page, shot = t / "p.html", t / "p.png"
         page.write_text(f'<!DOCTYPE html><meta charset="utf-8"><style>html,body{{margin:0;overflow:hidden}}svg{{display:block}}</style>{html}', encoding="utf-8")
         # A taller window than needed, then cropped: headless browsers can cut the bottom off
-        subprocess.run([browser, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
-                        f"--user-data-dir={t}/profile", f"--window-size={w},{h + 200}", f"--screenshot={shot}", page.as_uri()],
-                       check=True, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=60)
+        for attempt in range(4):  # Headless browsers hang now and then, more often several at once
+            try:
+                subprocess.run([browser, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                                f"--user-data-dir={t}/profile{attempt}", f"--window-size={w},{h + 200}", f"--screenshot={shot}", page.as_uri()],
+                               check=True, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=20)
+                break
+            except subprocess.TimeoutExpired:
+                if attempt == 3:
+                    raise
         # Edge can return before the picture is written: wait until its size settles
         size = -1
         for _ in range(60):
@@ -108,7 +134,7 @@ def shoot(html, w, h, target, mode):
 
 def draw(jobs):
     """Render (html, width, height, file, mode) jobs, a few at a time"""
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda j: shoot(*j), jobs))
 
 

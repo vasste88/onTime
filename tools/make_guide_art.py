@@ -109,11 +109,11 @@ def finger(x, y, size=150):
 
 
 def mini(x, y, badge, bg, fg="#fff", w=320):
-    """A one-row widget without words: badge, destination and countdown as bars"""
-    return (box(x, y, w, 84, 22, INK) + box(x + 16, y + 18, 66, 48, 24 if badge.startswith("M") else 9, bg)
+    """A one-row widget without words: badge, the time to leave and the destination as bars, and the reminder button"""
+    return (box(x, y, w, 84, 24, "#3B0A4B", 'stroke="#ffffff50" stroke-width="2"') + box(x + 16, y + 18, 66, 48, 24 if badge.startswith("M") else 9, bg)
             + f'<text x="{x + 49}" y="{y + 53}" text-anchor="middle" font-size="30" font-weight="700" fill="{fg}">{badge}</text>'
-            + box(x + 100, y + 22, 110, 11, 5, "#8b8e94") + f'<circle cx="{x + 107}" cy="{y + 56}" r="7" fill="{LIVE}"/>'
-            + box(x + 124, y + 47, 84, 18, 9, LIVE) + at(x + w - 56, y + 24, 36, paths("ic_bell_outline", "#fff")))
+            + box(x + 100, y + 22, 128, 18, 9, "#fff") + box(x + 100, y + 51, 84, 11, 5, "#e9d3f1") + box(x + 192, y + 51, 36, 11, 5, LIVE)
+            + f'<circle cx="{x + w - 41}" cy="{y + 42}" r="23" fill="none" stroke="{LIVE}" stroke-width="3"/>' + at(x + w - 54, y + 29, 26, paths("ic_bell_outline", "#fff")))
 
 
 def apps(y):
