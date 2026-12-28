@@ -25,9 +25,10 @@ suspend fun redrawWidgets(c: Context) {
     }
 }
 
-/** Redraws the place buttons after a change, independently of the calling screen. */
-fun redrawPlaces(c: Context) {
+/** Updates the place buttons and the app shortcuts after a change, independently of the calling screen. */
+fun updatePlaces(c: Context) {
     val app = c.applicationContext
+    Shortcuts.update(app)
     redraws.update { it + 1 }
     CoroutineScope(Dispatchers.Default).launch { PlaceWidget().updateAll(app) }
 }

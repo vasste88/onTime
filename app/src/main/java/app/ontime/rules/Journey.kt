@@ -13,6 +13,10 @@ data class Place(val id: String, val address: String, val lat: Double, val lon: 
 /** Adds a place, or replaces the one with the same id in its position. */
 fun List<Place>.with(p: Place): List<Place> = if (any { it.id == p.id }) map { if (it.id == p.id) p else it } else this + p
 
+/** The places by id, starting with the home, which is null until it has an address. */
+fun List<Place>.withHome(): List<Pair<String, Place?>> =
+    listOf(Place.HOME to firstOrNull { it.id == Place.HOME }) + filter { it.id != Place.HOME }.map { it.id to it }
+
 /** Returns an unused id for a new place. */
 fun List<Place>.newId(): String = "p" + ((mapNotNull { it.id.removePrefix("p").toIntOrNull() }.maxOrNull() ?: 0) + 1)
 

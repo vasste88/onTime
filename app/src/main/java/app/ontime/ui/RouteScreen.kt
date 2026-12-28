@@ -39,7 +39,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.ontime.R
 import app.ontime.data.Where
 import app.ontime.data.store
-import app.ontime.home.redrawPlaces
+import app.ontime.home.updatePlaces
 import app.ontime.rules.Journey
 import app.ontime.rules.Place
 import app.ontime.rules.inOrder
@@ -93,7 +93,7 @@ fun RouteScreen(placeId: String, model: RouteModel, onBack: () -> Unit) {
                         onRemove = if (place != null && placeId != Place.HOME) ({
                             onBack()
                             ctx.store.choices.removePlace(placeId)
-                            redrawPlaces(ctx)
+                            updatePlaces(ctx)
                         }) else null,
                     ) { editing = false }
                 }

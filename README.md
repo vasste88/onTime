@@ -62,7 +62,7 @@ There are two versions of the app, which can be installed side by side:
 
 That's it. Add as many widgets as you like, and make them bigger to see the stops along the line.
 
-For route planning to your favourite places, tap *Add place* and enter its name, icon and address, then place the *OnTime – Place* widget.
+For route planning to your favourite places, tap *Add place* and enter its name, icon and address, then place the *OnTime – Place* widget. Your places are also there when you touch and hold the app icon.
 
 Changed your mind? Touch and hold a widget to resize it or, on most launchers, to choose another line or place.
 

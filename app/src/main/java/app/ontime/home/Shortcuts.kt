@@ -4,31 +4,29 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
-import app.ontime.MainActivity
 import app.ontime.R
+import app.ontime.RouteActivity
 import app.ontime.SyncShortcutActivity
 import app.ontime.data.store
-import app.ontime.rules.Favorite
-import app.ontime.rules.Line
+import app.ontime.rules.Place
+import app.ontime.rules.withHome
 import app.ontime.text.Lang
-import app.ontime.text.favDetail
-import app.ontime.text.favTitle
-import app.ontime.text.lineColors
+import app.ontime.text.placeIcon
+import app.ontime.text.placeName
 
 /**
- * Manages the app shortcuts: "Sync now" and one per card, up to the launcher's limit.
+ * Manages the app shortcuts: "Sync now" and one per place, up to the launcher's limit.
  *
- * Rebuilt when the cards change and on every start of the app, which covers language changes.
+ * Rebuilt when the places change, after an update and on every start of the app, which covers language changes.
  */
 object Shortcuts {
-    const val ACTION_STOP = "app.ontime.OPEN_STOP"
-    const val EXTRA_STOP = "stop"
+    private const val PLACE = "place:"
 
     fun update(context: Context) {
         runCatching {
@@ -40,45 +38,51 @@ object Shortcuts {
                 .setIntent(Intent(context, SyncShortcutActivity::class.java).setAction(Intent.ACTION_VIEW))
                 .setRank(0)
                 .build()
-            val favs = context.store.cards.take(max - 1).mapIndexed { i, f ->
-                val nums = f.lines.joinToString(", ") { it.sn }
-                ShortcutInfoCompat.Builder(context, "stop:" + f.id)
-                    .setShortLabel("$nums · ${short(c, f)}")
-                    .setLongLabel(listOf(nums, favTitle(c, f), favDetail(c, f)).filter { it.isNotBlank() }.joinToString(" · "))
-                    .setIcon(IconCompat.createWithAdaptiveBitmap(icon(context, f.lines)))
-                    .setIntent(
-                        Intent(context, MainActivity::class.java).setAction(ACTION_STOP).putExtra(EXTRA_STOP, f.id)
-                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                    )
+            val places = context.store.choices.places.withHome().mapIndexed { i, (id, place) ->
+                ShortcutInfoCompat.Builder(context, PLACE + id)
+                    .setShortLabel(placeName(c, place))
+                    .setIcon(IconCompat.createWithAdaptiveBitmap(icon(context, id, place)))
+                    .setIntent(RouteActivity.intent(context, id).setAction(Intent.ACTION_VIEW))
                     .setRank(i + 1)
                     .build()
             }
-            ShortcutManagerCompat.setDynamicShortcuts(context, listOf(sync) + favs)
+            ShortcutManagerCompat.setDynamicShortcuts(context, listOf(sync) + places.take(max - 1))
+            updatePinned(context, places, c.getString(R.string.shortcut_place_gone))
         }
     }
 
-    /** Short label: the stop name, or the direction for several stops. */
-    private fun short(c: Context, f: Favorite) = f.stops.singleOrNull()?.name ?: favTitle(c, f)
+    /** Updates the shortcuts dragged onto the home screen, and disables those of removed places. */
+    private fun updatePinned(context: Context, places: List<ShortcutInfoCompat>, gone: String) {
+        val pinned = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).map { it.id }
+        val (kept, removed) = pinned.filter { it.startsWith(PLACE) }.partition { id -> places.any { it.id == id } }
+        val current = places.filter { it.id in kept }
+        if (current.isNotEmpty()) {
+            ShortcutManagerCompat.enableShortcuts(context, current) // The id of a removed place may be in use again
+            ShortcutManagerCompat.updateShortcuts(context, current)
+        }
+        if (removed.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, removed, gone)
+    }
 
-    /** Draws an adaptive icon with the first line's number, followed by "+" if the card has several lines. */
-    private fun icon(c: Context, lines: List<Line>): Bitmap {
-        val sn = lines.first().sn + if (lines.size > 1) "+" else ""
-        val (bg, fg) = lineColors(lines.first().id)
+    /** Draws an adaptive icon that looks like the place button (place_disc.xml), 72 of its 108 units being visible. */
+    private fun icon(c: Context, id: String, place: Place?): Bitmap {
         val px = (108 * c.resources.displayMetrics.density).toInt().coerceAtLeast(108)
+        val unit = px / 108f
         val b = createBitmap(px, px)
         val cv = Canvas(b)
-        cv.drawColor(bg.toInt())
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = fg.toInt()
-            typeface = Typeface.DEFAULT_BOLD
-            textAlign = Paint.Align.CENTER
-            textSize = px * 0.30f
+        cv.drawColor(c.getColor(R.color.ic_bg))
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 5.3f * unit
         }
-        // Long numbers are scaled down to fit the safe zone
-        val safe = px * 0.58f
-        val w = p.measureText(sn)
-        if (w > safe) p.textSize *= safe / w
-        cv.drawText(sn, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2f, p)
+        cv.drawCircle(px / 2f, px / 2f, 27.3f * unit, ring)
+        // The house fills less of its square than the other icons
+        val size = ((if (id == Place.HOME) 33 else 28) * unit).toInt()
+        c.getDrawable(placeIcon(place))?.mutate()?.apply {
+            setTint(Color.WHITE)
+            setBounds((px - size) / 2, (px - size) / 2, (px + size) / 2, (px + size) / 2)
+            draw(cv)
+        }
         return b
     }
 }

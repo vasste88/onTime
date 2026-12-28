@@ -10,8 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
-import app.ontime.home.Shortcuts
-import app.ontime.home.redrawPlaces
+import app.ontime.home.updatePlaces
 import app.ontime.notify.EXTRA_LEAVE
 import app.ontime.notify.canNotify
 import app.ontime.notify.reminders
@@ -47,20 +46,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         remindFrom(intent)
-        focusFrom(intent)
-        Shortcuts.update(this) // Updates the shortcut labels after a language change
-        redrawPlaces(this) // Likewise the label of the home button
+        updatePlaces(this) // Updates the name of the home after a language change
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         remindFrom(intent)
-        focusFrom(intent)
-    }
-
-    /** Handles an app shortcut to a card. */
-    private fun focusFrom(i: Intent?) {
-        if (i?.action == Shortcuts.ACTION_STOP) model.focus = i.getStringExtra(Shortcuts.EXTRA_STOP)
     }
 
     /** Handles a widget bell that needs a permission: sets the reminder, then requests the permission. */

@@ -172,7 +172,8 @@
     <string name="alert_notes_desc">Értesítés, ha a BKK új zavart (terelés, pótlóbusz, lezárt megálló) jelez valamelyik járatodon. Mindegyikről egyszer.</string>
     <string name="alert_notes_blocked">Az értesítések le vannak tiltva ennél az alkalmazásnál. Engedélyezd a telefon beállításaiban.</string>
     <string name="shortcut_syncing">Szinkronizálás a BKK-val…</string>
-    <string name="tip_shortcuts">Nyomd hosszan az OnTime ikonját: Szinkronizálás most, és a megállóid gyors megnyitása. Egy-egy ikonként a kezdőképernyőre is kihúzhatod őket.</string>
+    <string name="tip_shortcuts">Nyomd hosszan az OnTime ikonját: Szinkronizálás most, és útvonal a helyeidhez. Egy-egy ikonként a kezdőképernyőre is kihúzhatod őket.</string>
+    <string name="shortcut_place_gone">Ezt a helyet már törölted az OnTime-ból.</string>
     <string name="stale_err">%1$s · utolsó frissítés %2$s</string>
     <string name="stale_old">Elavult adat · utolsó frissítés %s</string>
     <string name="hero_leave_now">indulj most</string>

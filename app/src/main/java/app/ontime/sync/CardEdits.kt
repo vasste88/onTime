@@ -2,7 +2,6 @@ package app.ontime.sync
 
 import android.content.Context
 import app.ontime.data.store
-import app.ontime.home.Shortcuts
 import app.ontime.rules.Favorite
 import app.ontime.rules.Line
 import app.ontime.rules.Stop
@@ -12,7 +11,6 @@ import app.ontime.rules.withNew
 object CardEdits {
     private fun edit(c: Context, change: (List<Favorite>) -> List<Favorite>) {
         c.store.changeCards(change)
-        Shortcuts.update(c)
         Sched.now(c)
     }
 

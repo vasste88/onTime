@@ -53,9 +53,10 @@ import app.ontime.data.Addresses
 import app.ontime.data.FoundAddress
 import app.ontime.data.Where
 import app.ontime.data.store
-import app.ontime.home.redrawPlaces
+import app.ontime.home.updatePlaces
 import app.ontime.rules.Place
 import app.ontime.rules.newId
+import app.ontime.rules.withHome
 import app.ontime.text.DEFAULT_PLACE_ICON
 import app.ontime.text.PLACE_ICONS
 import app.ontime.text.placeIcon
@@ -83,7 +84,7 @@ fun PlaceForm(placeId: String, place: Place?, onCancel: () -> Unit, onRemove: ((
 
     fun save(a: FoundAddress) {
         ctx.store.choices.setPlace(if (home) Place(placeId, a.text, a.lat, a.lon) else Place(placeId, a.text, a.lat, a.lon, name.trim(), icon))
-        redrawPlaces(ctx)
+        updatePlaces(ctx)
         onSaved()
     }
 
@@ -226,8 +227,7 @@ fun PlaceConfigScreen(current: String, onPick: (String) -> Unit) {
                 return@Column
             }
             // Home is offered even without an address, which is then requested by the first tap
-            val home = places.firstOrNull { it.id == Place.HOME }
-            (listOf(Place.HOME to home) + places.filter { it.id != Place.HOME }.map { it.id to it }).forEach { (id, p) ->
+            places.withHome().forEach { (id, p) ->
                 Card(Modifier.fillMaxWidth().clickable { onPick(id) }) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(painterResource(placeIcon(p)), contentDescription = null)
@@ -251,8 +251,7 @@ fun PlaceButtons(onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val places = stored { it.choices.places }
     FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val home = places.firstOrNull { it.id == Place.HOME }
-        (listOf(Place.HOME to home) + places.filter { it.id != Place.HOME }.map { it.id to it }).forEach { (id, p) ->
+        places.withHome().forEach { (id, p) ->
             OutlinedButton(onClick = { onOpen(id) }) {
                 Icon(painterResource(placeIcon(p)), contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(placeName(ctx, p), modifier = Modifier.padding(start = 8.dp))

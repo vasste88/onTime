@@ -26,7 +26,7 @@ import app.ontime.text.hm
 class MainModel(private val app: Application) : AndroidViewModel(app) {
     private val store = app.store
 
-    /** Id of the card to scroll to when opened from an app shortcut; cleared once shown. */
+    /** Id of the card to scroll to after a tap on the leave strip; cleared once shown. */
     var focus by mutableStateOf<String?>(null)
 
     /** The cards in their new order while one is dragged, otherwise null. */

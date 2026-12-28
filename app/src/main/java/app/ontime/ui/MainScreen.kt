@@ -84,7 +84,7 @@ fun MainScreen(model: MainModel, dialogs: DialogModel) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
     val before = if (hasKey) 1 else 2 // Items above the cards
-    // Scrolls to the card opened by a shortcut
+    // Scrolls to the card of the leave strip
     LaunchedEffect(model.focus, favs) {
         val i = favs.indexOfFirst { it.id == model.focus }
         if (i < 0) return@LaunchedEffect

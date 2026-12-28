@@ -15,6 +15,7 @@ import app.ontime.rules.inOrder
 import app.ontime.rules.journeyOf
 import app.ontime.rules.newId
 import app.ontime.rules.with
+import app.ontime.rules.withHome
 
 class JourneyTest {
     private fun leg(mode: String, start: Int, end: Int, from: String, to: String, more: String = "") =
@@ -67,5 +68,12 @@ class JourneyTest {
         assertEquals("p3", listOf(home, work, work.copy(id = "p2")).newId())
         val moved = home.copy(address = "C utca 3.")
         assertEquals(listOf(moved, work), emptyList<Place>().with(home).with(work).with(moved))
+    }
+
+    @Test fun `home comes first, also without an address`() {
+        val home = Place(Place.HOME, "A utca 1.", 47.5, 19.1)
+        val work = Place("p1", "B utca 2.", 47.4, 19.0, "Munkahely")
+        assertEquals(listOf(Place.HOME to home, "p1" to work), listOf(work, home).withHome())
+        assertEquals(listOf(Place.HOME to null, "p1" to work), listOf(work).withHome())
     }
 }

@@ -172,7 +172,8 @@
     <string name="alert_notes_desc">A notification when BKK reports a new disruption (diversion, replacement bus, closed stop) on one of your lines. Once for each.</string>
     <string name="alert_notes_blocked">Notifications are blocked for this app. Allow them in the phone\'s settings.</string>
     <string name="shortcut_syncing">Syncing with BKK…</string>
-    <string name="tip_shortcuts">Long-press the OnTime icon: Sync now, and quick access to your stops. You can also drag them onto the home screen as icons.</string>
+    <string name="tip_shortcuts">Long-press the OnTime icon: Sync now, and routes to your places. You can also drag them onto the home screen as icons.</string>
+    <string name="shortcut_place_gone">You have deleted this place from OnTime.</string>
     <string name="stale_err">%1$s · last updated %2$s</string>
     <string name="stale_old">Out of date · last updated %s</string>
     <string name="hero_leave_now">leave now</string>
