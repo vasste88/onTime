@@ -182,7 +182,7 @@
     <string name="hero_leave_in">indulj %d perc múlva</string>
     <string name="hero_leave_at">indulj %s-kor</string>
     <string name="greet_morning">Jó reggelt!</string>
-    <string name="greet_day">Szép napot!</string>
+    <string name="greet_day">Szia!</string>
     <string name="greet_evening">Jó estét!</string>
     <string name="head_leave">Indulj</string>
     <string name="head_departs">Indul</string>

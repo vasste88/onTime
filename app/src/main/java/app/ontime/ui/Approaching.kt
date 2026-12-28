@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -136,7 +137,7 @@ private fun VehicleLine(line: LineId, a: Around) {
             val step = (maxWidth - 28.dp) / a.here
             Box(Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(5.dp).background(color))
             for (i in 0 until a.here) Box(Modifier.offset(x = step * i + 8.dp)) { StopDot(color, 12.dp) }
-            Box(Modifier.offset(x = step * a.here + 4.dp).size(20.dp).background(color, CircleShape))
+            BoardingDot(28.dp, Modifier.offset(x = step * a.here))
             VehicleDot(line, 28.dp, Modifier.offset(x = step * at))
         }
         Text(
@@ -160,7 +161,7 @@ private fun VehicleStrip(line: LineId, a: Around) {
                 val here = i == a.here
                 Row(Modifier.height(row), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                        if (here) Box(Modifier.size(18.dp).background(color, CircleShape)) else StopDot(color, 12.dp)
+                        if (here) BoardingDot(24.dp) else StopDot(color, 12.dp)
                     }
                     Text(
                         stop, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (here) FontWeight.Bold else FontWeight.Normal,
@@ -172,6 +173,14 @@ private fun VehicleStrip(line: LineId, a: Around) {
         VehicleDot(line, 28.dp, Modifier.offset(y = row * (at + 0.5f) - 14.dp))
     }
 }
+
+/** The boarding stop: a walking figure on a green circle. */
+@Composable
+private fun BoardingDot(size: Dp, modifier: Modifier = Modifier) =
+    Box(modifier.size(size).background(okGreen(), CircleShape), contentAlignment = Alignment.Center) {
+        val ink = if (isSystemInDarkTheme()) Ink else Color.White
+        Icon(painterResource(R.drawable.ic_walk), contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.7f))
+    }
 
 /** A vehicle: its symbol on a circle in the color of the line. */
 @Composable
